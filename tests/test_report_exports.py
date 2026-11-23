@@ -104,3 +104,143 @@ def test_export_tenant_isolation_returns_404(app, client, seeded_export_user):
     for fmt in ["pdf", "json", "csv", "html"]:
         res = client.get(f"/assessments/CR-EXPORT-01/export.{fmt}")
         assert res.status_code == 404
+
+
+# ==============================================================================
+# PDF GENERATOR STRESS & VALIDATION TESTS (PYPDF)
+# ==============================================================================
+
+def test_pdf_stress_target_special_characters_and_pypdf_validation():
+    """PDF generator must safely handle parens, backslashes, and non-ASCII in target/metadata."""
+    import io
+    import pypdf
+    from cyberrecon.scanner.export import generate_pdf_report
+
+    scan_record = {
+        "scan_id": "CR-SPECIAL-01",
+        "target": "https://test-host(with-parens)\\and/slashes.org/test?name=val\u00e9rie&lang=\u4e2d\u6587",
+        "effective_scheme": "HTTPS",
+        "started_at": "2026-11-19 22:30:00 UTC",
+        "duration_ms": 142,
+    }
+    findings = [
+        {
+            "check_id": "CR-003",
+            "name": "CSP Missing with (parens) and \\ backslash \\ in title",
+            "severity": "Medium",
+            "cwe": "CWE-693",
+            "remediation": "Configure header Content-Security-Policy: default-src 'self' (trusted); script-src \\path\\to\\app;",
+        }
+    ]
+    posture = {"score": 92, "grade": "A", "score_version": "v1.2-unencrypted-cap"}
+
+    pdf_bytes = generate_pdf_report(scan_record, findings, posture)
+    assert pdf_bytes.startswith(b"%PDF-1.4")
+    assert pdf_bytes.endswith(b"%%EOF\n")
+
+    # Validate with external pypdf parser
+    reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+    assert len(reader.pages) >= 1
+    page1_text = reader.pages[0].extract_text()
+    assert "CYBERRECON ASSESSMENT REPORT" in page1_text
+    assert "CR-SPECIAL-01" in page1_text
+    assert "CR-003" in page1_text
+
+
+def test_pdf_18_findings_paginates_without_clipping_or_overflow():
+    """An 18-finding report with long remediation text must paginate across 2+ pages and retain all findings."""
+    import io
+    import pypdf
+    from cyberrecon.scanner.export import generate_pdf_report
+
+    scan_record = {
+        "scan_id": "CR-18-FINDINGS",
+        "target": "https://enterprise-large-audit.example.com",
+        "effective_scheme": "HTTPS",
+        "started_at": "2026-11-19 22:35:00 UTC",
+        "duration_ms": 480,
+    }
+    findings = []
+    for i in range(1, 19):
+        findings.append({
+            "check_id": f"CR-{i:03d}",
+            "name": f"Security Configuration Assessment Check #{i} Detailed Verification Profile",
+            "severity": "High" if i <= 2 else ("Medium" if i <= 8 else "Low"),
+            "cwe": f"CWE-{600 + i}",
+            "remediation": (
+                f"For check #{i}, apply strict server directives. Ensure upstream proxy forwards X-Forwarded headers "
+                f"consistently, enforce TLS 1.3 termination ciphers, and implement automated header assertions in CI/CD pipeline."
+            ),
+        })
+
+    posture = {"score": 38, "grade": "F", "score_version": "v1.2-unencrypted-cap"}
+
+    pdf_bytes = generate_pdf_report(scan_record, findings, posture)
+    reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+
+    # Must paginate across multiple pages (at least 2 pages)
+    assert len(reader.pages) >= 2, f"Expected 2+ pages, got {len(reader.pages)}"
+
+    # All 18 findings must be extracted across the pages
+    all_text = " ".join(p.extract_text() for p in reader.pages)
+    for i in range(1, 19):
+        assert f"CR-{i:03d}" in all_text, f"Missing finding CR-{i:03d} in paginated PDF output!"
+    assert "PASSIVE RECONNAISSANCE NOTICE" in all_text
+
+
+def test_pdf_very_long_hostnames_wrapped():
+    """Very long hostnames must wrap gracefully without breaking PDF structure."""
+    import io
+    import pypdf
+    from cyberrecon.scanner.export import generate_pdf_report
+
+    long_target = "https://" + "a" * 80 + ".subdomain.enterprise-financial-infrastructure-node-992.internal.network.example.org:8443/api/v1"
+    scan_record = {
+        "scan_id": "CR-LONG-HOST",
+        "target": long_target,
+        "effective_scheme": "HTTPS",
+        "started_at": "2026-11-19 22:40:00 UTC",
+        "duration_ms": 220,
+    }
+    findings = [
+        {
+            "check_id": "CR-001",
+            "name": "HTTPS Protocol Enforcement",
+            "severity": "High",
+            "cwe": "CWE-319",
+            "remediation": "Redirect plain HTTP traffic immediately.",
+        }
+    ]
+    posture = {"score": 80, "grade": "B", "score_version": "v1.2-unencrypted-cap"}
+
+    pdf_bytes = generate_pdf_report(scan_record, findings, posture)
+    reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+    assert len(reader.pages) >= 1
+    page_text = reader.pages[0].extract_text()
+    assert "CR-LONG-HOST" in page_text
+    assert "CR-001" in page_text
+
+
+def test_pdf_empty_findings_report():
+    """Clean assessment with 0 findings must produce a valid 1-page report stating no deficiencies."""
+    import io
+    import pypdf
+    from cyberrecon.scanner.export import generate_pdf_report
+
+    scan_record = {
+        "scan_id": "CR-EMPTY-01",
+        "target": "https://secure-baseline.example.com",
+        "effective_scheme": "HTTPS",
+        "started_at": "2026-11-19 22:45:00 UTC",
+        "duration_ms": 110,
+    }
+    posture = {"score": 100, "grade": "A", "score_version": "v1.2-unencrypted-cap"}
+
+    pdf_bytes = generate_pdf_report(scan_record, [], posture)
+    reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+    assert len(reader.pages) == 1
+    page_text = reader.pages[0].extract_text()
+    assert "CR-EMPTY-01" in page_text
+    assert "No security deficiencies observed" in page_text
+    assert "100/100" in page_text
+

@@ -24,10 +24,16 @@
                 <p class="workspace-subtitle">Configure and launch non-intrusive passive reconnaissance against
                     authorized targets.</p>
             </div>
-            <div class="workspace-header-status">
-                <span class="system-status-pill">
+            <div class="workspace-header-status" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                {% if lab_mode %}
+                <span class="system-status-pill lab-mode-pill" style="border-color: rgba(14, 165, 233, 0.4); background: rgba(14, 165, 233, 0.12); color: #38bdf8;" title="Allowlist: {{ lab_allowlist_summary }}">
+                    <span class="status-dot-pulse" style="background: #38bdf8; box-shadow: 0 0 8px #38bdf8;" aria-hidden="true"></span>
+                    <span>Local lab ({{ lab_allowlist_summary }})</span>
+                </span>
+                {% endif %}
+                <span class="system-status-pill" id="recon-engine-status-pill">
                     <span class="status-dot-pulse" aria-hidden="true"></span>
-                    <span>Recon Engine: Ready</span>
+                    <span id="recon-engine-status-text">Recon Engine: Ready</span>
                 </span>
             </div>
         </div>
@@ -50,82 +56,103 @@
         </div>
         {% endif %}
 
-        <!-- Live Cockpit Progress Region (Hidden until assessment launch) -->
+        <!-- Live Cockpit Progress Region: Scan Theater (Image B Exact Restore) -->
         <div id="cockpit-run-panel" class="cockpit-run-panel" style="display: none;" role="region"
-            aria-label="Assessment in progress" aria-live="polite">
-            <div class="run-panel-header">
-                <div class="run-target-badge">
+            aria-label="Assessment in progress">
+
+            <!-- 1. Cockpit Header Row -->
+            <div class="cockpit-header-row" id="theater-summary-bar">
+                <div class="theater-target-meta">
                     <span class="run-dot-pulse" aria-hidden="true"></span>
-                    <span class="run-target-url" id="run-target-display">https://example.com</span>
-                    <span class="run-profile-pill" id="run-profile-display">Quick Check</span>
+                    <span class="theater-target-url" id="theater-target-display">https://example.com</span>
+                    <span class="theater-profile-badge" id="theater-profile-display">Full Baseline</span>
                 </div>
-                <div class="run-timer-actions">
-                    <div class="run-timer" id="run-elapsed-timer" aria-label="Elapsed scan time">00:00.0s</div>
-                    <button type="button" class="btn-cancel-scan" id="btn-cancel-scan"
+                <div class="theater-timer-actions">
+                    <span class="theater-elapsed-timer" id="theater-elapsed-timer">00:00.0s</span>
+                    <button type="button" class="btn-cancel-scan" id="theater-cancel-btn"
                         aria-label="Cancel reconnaissance assessment">Cancel</button>
                 </div>
             </div>
 
-            <!-- 5-Stage Progressive Stepper -->
-            <div class="run-stepper-container" aria-label="Scan progress stages">
-                <div class="run-stepper-stage active" id="run-stage-1">
-                    <div class="stage-indicator">1</div>
-                    <div class="stage-content">
-                        <strong>DNS &amp; Host Binding</strong>
-                        <span>A/AAAA records &amp; safe subnet audit</span>
+            <!-- 2. Exactly Five Stage Cards in 1 Row -->
+            <div class="theater-stage-grid" role="list" aria-label="Assessment Stages">
+                <!-- Card 1 -->
+                <div class="stage-card waiting" id="stage-card-1" role="listitem">
+                    <div class="stage-card-top">
+                        <span class="stage-card-badge" id="stage-badge-1">1</span>
+                    </div>
+                    <div class="stage-card-body">
+                        <div class="stage-card-title">DNS &amp; Host Binding</div>
+                        <div class="stage-card-sub" id="stage-sub-1">A/AAAA records &amp; safe subnet audit</div>
                     </div>
                 </div>
-                <div class="run-stepper-stage" id="run-stage-2">
-                    <div class="stage-indicator">2</div>
-                    <div class="stage-content">
-                        <strong>TLS Handshake</strong>
-                        <span>TLS 1.3 protocol &amp; certificate validity</span>
+
+                <!-- Card 2 -->
+                <div class="stage-card waiting" id="stage-card-2" role="listitem">
+                    <div class="stage-card-top">
+                        <span class="stage-card-badge" id="stage-badge-2">2</span>
+                    </div>
+                    <div class="stage-card-body">
+                        <div class="stage-card-title">TLS Handshake</div>
+                        <div class="stage-card-sub" id="stage-sub-2">TLS 1.3 protocol &amp; certificate validity</div>
                     </div>
                 </div>
-                <div class="run-stepper-stage" id="run-stage-3">
-                    <div class="stage-indicator">3</div>
-                    <div class="stage-content">
-                        <strong>Defensive Headers</strong>
-                        <span>CSP, HSTS, X-Frame-Options, MIME</span>
+
+                <!-- Card 3 -->
+                <div class="stage-card waiting" id="stage-card-3" role="listitem">
+                    <div class="stage-card-top">
+                        <span class="stage-card-badge" id="stage-badge-3">3</span>
+                    </div>
+                    <div class="stage-card-body">
+                        <div class="stage-card-title">Defensive Headers</div>
+                        <div class="stage-card-sub" id="stage-sub-3">CSP, HSTS, X-Frame-Options, MIME</div>
                     </div>
                 </div>
-                <div class="run-stepper-stage" id="run-stage-4">
-                    <div class="stage-indicator">4</div>
-                    <div class="stage-content">
-                        <strong>Isolation &amp; Cookies</strong>
-                        <span>CORS origin, Secure &amp; HttpOnly flags</span>
+
+                <!-- Card 4 -->
+                <div class="stage-card waiting" id="stage-card-4" role="listitem">
+                    <div class="stage-card-top">
+                        <span class="stage-card-badge" id="stage-badge-4">4</span>
+                    </div>
+                    <div class="stage-card-body">
+                        <div class="stage-card-title">Isolation &amp; Cookies</div>
+                        <div class="stage-card-sub" id="stage-sub-4">CORS origin, Secure &amp; HttpOnly flags</div>
                     </div>
                 </div>
-                <div class="run-stepper-stage" id="run-stage-5">
-                    <div class="stage-indicator">5</div>
-                    <div class="stage-content">
-                        <strong>Posture Synthesis</strong>
-                        <span>Deterministic score calculation</span>
+
+                <!-- Card 5 -->
+                <div class="stage-card waiting" id="stage-card-5" role="listitem">
+                    <div class="stage-card-top">
+                        <span class="stage-card-badge" id="stage-badge-5">5</span>
+                    </div>
+                    <div class="stage-card-body">
+                        <div class="stage-card-title">Posture Synthesis</div>
+                        <div class="stage-card-sub" id="stage-sub-5">Deterministic score calculation</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Terminal Monospace Live Stream -->
-            <div class="terminal-log-container">
-                <div class="terminal-log-header">
+            <!-- 3. Terminal Box (Mac Dots, Centered Title, Status Badge) -->
+            <div class="theater-terminal-box">
+                <div class="theater-terminal-header">
                     <div class="terminal-dots" aria-hidden="true">
                         <span class="t-dot red"></span>
                         <span class="t-dot yellow"></span>
                         <span class="t-dot green"></span>
                     </div>
                     <span class="terminal-title">cyberrecon-passive-engine // live-stream</span>
-                    <span class="terminal-status-badge" id="terminal-badge">PROBING</span>
+                    <span class="terminal-badge badge-streaming" id="theater-terminal-badge">STREAMING</span>
                 </div>
-                <div class="terminal-log-body" id="terminal-log-body" role="log" aria-live="polite">
-                    <!-- Stream entries injected dynamically -->
+                <div class="theater-terminal-body" id="theater-terminal-body" role="log" aria-live="off">
+                    <div class="terminal-line"><span class="terminal-ts">[00:00.0s]</span><span class="terminal-msg">Initializing passive reconnaissance pipeline...</span></div>
                 </div>
             </div>
 
-            <!-- Completed Summary Card (shown upon successful completion) -->
-            <div class="run-completion-card" id="run-completion-card" style="display: none;">
+            <!-- 4. Completion Summary Card -->
+            <div class="theater-completion-card" id="theater-completion-card" style="display: none;">
                 <div class="completion-top-row">
                     <div class="completion-score-wrap">
-                        <div class="completion-score-circle">
+                        <div class="completion-score-circle" id="theater-ring-wrapper">
                             <svg viewBox="0 0 100 100" class="completion-score-svg" aria-hidden="true">
                                 <circle class="score-ring-bg" cx="50" cy="50" r="42" fill="none"
                                     stroke="rgba(255,255,255,0.08)" stroke-width="7"></circle>
@@ -134,31 +161,29 @@
                                     stroke-dashoffset="264" stroke-linecap="round"></circle>
                             </svg>
                             <div class="completion-score-inner">
-                                <span class="score-number" id="completion-score-val"
+                                <span class="score-number" id="theater-score-number"
                                     style="font-size: 20px; font-weight: 800; font-family: var(--font-mono); color: var(--text-main);">--</span>
                                 <span class="score-total"
-                                    style="font-size: 10px; color: var(--text-dim); display: block;">/100</span>
+                                    style="font-size: 12px; color: var(--text-dim); display: block;">/100</span>
                             </div>
                         </div>
                         <div class="completion-grade-info">
-                            <span class="grade-badge" id="completion-grade-badge"
-                                style="display: inline-block; width: fit-content; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; font-family: var(--font-mono); background: rgba(0,217,182,0.12); color: var(--color-mint);">GRADE
-                                --</span>
-                            <strong class="grade-title" id="completion-posture-title"
-                                style="font-size: 16px; color: var(--text-main);">Reconnaissance Assessment
-                                Complete</strong>
-                            <span class="grade-duration" id="completion-duration-text"
-                                style="font-size: 12px; color: var(--text-dim);">Completed in -- ms</span>
+                            <div class="completion-headline-wrap">
+                                <span class="grade-letter-pill" id="theater-grade-pill">GRADE --</span>
+                                <h3 class="completion-headline" id="theater-completion-headline">Done in --: --</h3>
+                            </div>
+                            <div class="completion-comparison" id="theater-comparison-text" style="display: none;"></div>
+                            <span class="completion-duration-muted" id="theater-duration-text"></span>
                         </div>
                     </div>
 
-                    <div class="completion-breakdown-row" id="completion-breakdown-row" aria-label="Findings breakdown">
+                    <div class="completion-summary-pills" id="theater-breakdown-row" aria-label="Findings breakdown">
                         <!-- Dynamic findings pills -->
                     </div>
                 </div>
 
-                <div class="completion-actions-row">
-                    <a href="#" id="btn-view-full-report" class="btn-primary btn-completion-primary">
+                <div class="completion-actions-row" style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <a href="#" id="theater-btn-view-report" class="btn-primary btn-completion-primary" style="display: inline-flex; align-items: center; gap: 8px;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" aria-hidden="true">
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -168,7 +193,7 @@
                         </svg>
                         View Full Security Report
                     </a>
-                    <button type="button" id="btn-run-another" class="btn-export btn-completion-secondary">
+                    <button type="button" id="theater-btn-run-another" class="btn-export btn-completion-secondary" style="display: inline-flex; align-items: center; gap: 8px;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" aria-hidden="true">
                             <polyline points="23 4 23 10 17 10"></polyline>
@@ -180,28 +205,28 @@
                 </div>
             </div>
 
-            <!-- Error Card (shown upon scan execution failure) -->
-            <div class="run-failure-card" id="run-failure-card" style="display: none;">
-                <div class="failure-header">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-critical)"
-                        stroke-width="2" aria-hidden="true">
+            <!-- 5. Failure Card -->
+            <div class="theater-failure-card" id="theater-failure-card" style="display: none;">
+                <div class="failure-top">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-critical, #ef4444)"
+                        stroke-width="2" style="flex-shrink: 0; margin-top: 2px;" aria-hidden="true">
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="12" y1="8" x2="12" y2="12"></line>
                         <line x1="12" y1="16" x2="12.01" y2="16"></line>
                     </svg>
                     <div>
-                        <strong class="failure-title"
-                            style="display: block; font-size: 14.5px; margin-bottom: 2px;">Assessment Execution
-                            Failed</strong>
-                        <p class="failure-desc" id="failure-desc-text">An unexpected network or connectivity error
-                            occurred.</p>
+                        <strong class="failure-title" style="display: block; font-size: 15px; margin-bottom: 2px;">Assessment Execution Failed</strong>
+                        <p class="failure-desc" id="theater-failure-desc">An unexpected network or connectivity error occurred.</p>
                     </div>
                 </div>
                 <div class="failure-actions">
-                    <button type="button" class="btn-primary" id="btn-retry-scan">Retry Assessment</button>
-                    <button type="button" class="btn-export" id="btn-edit-target">Edit Target Configuration</button>
+                    <button type="button" class="btn-primary" id="theater-btn-retry">Retry Assessment</button>
+                    <button type="button" class="btn-export" id="theater-btn-edit-target">Edit Target Configuration</button>
                 </div>
             </div>
+
+            <!-- 6. Screen Reader Accessible Live Announcer -->
+            <div id="theater-live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
         </div>
 
         <!-- Two-Column Workspace Layout (Cockpit Form & Pre-flight Summary) -->
@@ -858,6 +883,7 @@
         var scanAbortController = null;
         var timerInterval = null;
         var timerStartTime = null;
+        var isLabModeActive = {{ 'true' if lab_mode else 'false' }};
 
         // -------------------------------------------------------------
         // URL Parameter Prefill (?target= and ?profile=)
@@ -868,6 +894,7 @@
 
         if (paramTarget && targetInput) {
             targetInput.value = paramTarget;
+            updateTargetState();
         }
 
         // -------------------------------------------------------------
@@ -901,23 +928,33 @@
                 var blockedReason = '';
 
                 if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname.startsWith('127.')) {
-                    isBlocked = true;
-                    blockedReason = 'SSRF Safeguard: Loopback address is blocked.';
+                    if (!isLabModeActive) {
+                        isBlocked = true;
+                        blockedReason = 'SSRF Safeguard: Loopback address is blocked.';
+                    }
                 } else if (hostname === '169.254.169.254' || hostname.startsWith('169.254.')) {
                     isBlocked = true;
                     blockedReason = 'SSRF Safeguard: Cloud instance metadata service (169.254.169.254) is blocked.';
                 } else if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
-                    isBlocked = true;
-                    blockedReason = 'SSRF Safeguard: RFC 1918 Class A private subnet (10.0.0.0/8) is blocked.';
+                    if (!isLabModeActive) {
+                        isBlocked = true;
+                        blockedReason = 'SSRF Safeguard: RFC 1918 Class A private subnet (10.0.0.0/8) is blocked.';
+                    }
                 } else if (/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
-                    isBlocked = true;
-                    blockedReason = 'SSRF Safeguard: RFC 1918 Class B private subnet (172.16.0.0/12) is blocked.';
+                    if (!isLabModeActive) {
+                        isBlocked = true;
+                        blockedReason = 'SSRF Safeguard: RFC 1918 Class B private subnet (172.16.0.0/12) is blocked.';
+                    }
                 } else if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
-                    isBlocked = true;
-                    blockedReason = 'SSRF Safeguard: RFC 1918 Class C private subnet (192.168.0.0/16) is blocked.';
+                    if (!isLabModeActive) {
+                        isBlocked = true;
+                        blockedReason = 'SSRF Safeguard: RFC 1918 Class C private subnet (192.168.0.0/16) is blocked.';
+                    }
                 } else if (hostname.endsWith('.internal') || hostname.endsWith('.local') || hostname.endsWith('.corp')) {
-                    isBlocked = true;
-                    blockedReason = 'SSRF Safeguard: Non-public top level domain is blocked.';
+                    if (!isLabModeActive) {
+                        isBlocked = true;
+                        blockedReason = 'SSRF Safeguard: Non-public top level domain is blocked.';
+                    }
                 }
 
                 if (isBlocked) {
@@ -1325,6 +1362,12 @@
             consentCb.addEventListener('change', function () {
                 updateLaunchButtonState();
             });
+            consentCb.addEventListener('input', function () {
+                updateLaunchButtonState();
+            });
+            consentCb.addEventListener('click', function () {
+                updateLaunchButtonState();
+            });
         }
 
         // Supported Checks Accordion Toggle
@@ -1383,16 +1426,26 @@
         }
 
         // -------------------------------------------------------------
-        // Run State Cockpit Engine (Fetch + Live Streaming Log)
+        // Honest Live Scan Theater Engine (Real Telemetry Stream)
         // -------------------------------------------------------------
-        function appendTerminalLog(msg, customTs) {
-            if (!terminalBody) return;
-            var elapsed = customTs || formatElapsed(Date.now() - timerStartTime);
-            var line = document.createElement('div');
-            line.className = 'terminal-line';
-            line.innerHTML = '<span class="terminal-ts">[' + elapsed + ']</span><span class="terminal-msg">' + msg + '</span>';
-            terminalBody.appendChild(line);
-            terminalBody.scrollTop = terminalBody.scrollHeight;
+        var currentScanId = null;
+        var pollInterval = null;
+        var queueInterval = null;
+        var eventQueue = [];
+        var lastSeq = 0;
+        var isComplete = false;
+        var completionData = null;
+        var findingsCount = 0;
+        var checksCompleted = 0;
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
 
         function formatElapsed(ms) {
@@ -1403,20 +1456,92 @@
             return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s) + '.' + tenths + 's';
         }
 
-        function setStepperStage(stageNum) {
-            for (var i = 1; i <= 5; i++) {
-                var el = document.getElementById('run-stage-' + i);
-                if (!el) continue;
-                var ind = el.querySelector('.stage-indicator');
-                if (i < stageNum) {
-                    el.className = 'run-stepper-stage done';
-                    if (ind) ind.textContent = '✓';
-                } else if (i === stageNum) {
-                    el.className = 'run-stepper-stage active';
-                    if (ind) ind.textContent = i;
-                } else {
-                    el.className = 'run-stepper-stage';
-                    if (ind) ind.textContent = i;
+        function announceLive(message) {
+            var el = document.getElementById('theater-live-announcer');
+            if (el) el.textContent = message;
+        }
+
+        function appendTerminalLine(ts, msg) {
+            var terminalBody = document.getElementById('theater-terminal-body');
+            if (!terminalBody) return;
+
+            var line = document.createElement('div');
+            line.className = 'terminal-line';
+
+            // Check if message ends with severity/status tag like [PASS], [FIX NOW], [FIX SOON], [FIX WHEN YOU CAN], [GOOD TO KNOW], [N/A]
+            var chipMatch = msg.match(/\s*(\[(PASS|FIX NOW|FIX SOON|FIX WHEN YOU CAN|GOOD TO KNOW|N\/A)\])$/i);
+            if (chipMatch) {
+                var rawText = msg.substring(0, chipMatch.index);
+                var chip = chipMatch[1];
+                var chipType = chipMatch[2].toLowerCase().replace(/\s+/g, '-');
+                var chipCls = 'chip-info';
+                if (chipType === 'pass') chipCls = 'chip-pass';
+                else if (chipType === 'fix-now') chipCls = 'chip-high';
+                else if (chipType === 'fix-soon') chipCls = 'chip-medium';
+                else if (chipType === 'fix-when-you-can') chipCls = 'chip-low';
+                else if (chipType === 'n/a') chipCls = 'chip-na';
+
+                line.innerHTML = '<span class="terminal-ts">' + ts + '</span>' +
+                                 '<span class="terminal-msg">' + escapeHtml(rawText) + '</span>' +
+                                 '<span class="terminal-chip ' + chipCls + '">' + chip + '</span>';
+            } else {
+                line.innerHTML = '<span class="terminal-ts">' + ts + '</span>' +
+                                 '<span class="terminal-msg">' + escapeHtml(msg) + '</span>';
+            }
+            terminalBody.appendChild(line);
+
+            // Keep max 60 lines
+            while (terminalBody.children.length > 60) {
+                terminalBody.removeChild(terminalBody.firstChild);
+            }
+
+            // Autoscroll with user-pause if scrolled up
+            var isUserScrolledUp = (terminalBody.scrollHeight - terminalBody.scrollTop - terminalBody.clientHeight > 40);
+            if (!isUserScrolledUp) {
+                terminalBody.scrollTop = terminalBody.scrollHeight;
+            }
+        }
+
+        function setStageActive(num) {
+            var card = document.getElementById('stage-card-' + num);
+            if (card && !card.classList.contains('completed')) {
+                card.className = 'stage-card active';
+                var badge = document.getElementById('stage-badge-' + num);
+                if (badge) badge.textContent = num;
+            }
+        }
+
+        function setStageCompleted(num) {
+            var card = document.getElementById('stage-card-' + num);
+            if (card) {
+                card.className = 'stage-card completed';
+                var badge = document.getElementById('stage-badge-' + num);
+                if (badge) badge.textContent = '✓';
+            }
+        }
+
+        function setStageNA(num, subText) {
+            var card = document.getElementById('stage-card-' + num);
+            if (card) {
+                card.className = 'stage-card na';
+                var badge = document.getElementById('stage-badge-' + num);
+                if (badge) badge.textContent = '—';
+                if (subText) {
+                    var sub = document.getElementById('stage-sub-' + num);
+                    if (sub) sub.textContent = subText;
+                }
+            }
+        }
+
+        function setStageFailed(num, subText) {
+            var card = document.getElementById('stage-card-' + num);
+            if (card) {
+                card.className = 'stage-card failed';
+                var badge = document.getElementById('stage-badge-' + num);
+                if (badge) badge.textContent = '✕';
+                if (subText) {
+                    var sub = document.getElementById('stage-sub-' + num);
+                    if (sub) sub.textContent = subText;
                 }
             }
         }
@@ -1425,261 +1550,449 @@
             var evalRes = evaluateTarget(targetInput.value);
             if (evalRes.state !== 'valid') return;
 
-            // Switch UI to Cockpit Run Panel
+            // 1. Collapse form, show theater
             configGrid.style.display = 'none';
             runPanel.style.display = 'block';
             runPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-            runTargetDisplay.textContent = evalRes.normalized;
-            runProfileDisplay.textContent = summaryProfile.textContent;
-            terminalBody.innerHTML = '';
-            completionCard.style.display = 'none';
-            failureCard.style.display = 'none';
-            terminalBadge.textContent = 'STREAMING';
-            terminalBadge.style.color = 'var(--color-mint)';
+            // 2. Setup summary header
+            var targetDisplay = document.getElementById('theater-target-display');
+            var profileDisplay = document.getElementById('theater-profile-display');
+            var elapsedDisplay = document.getElementById('theater-elapsed-timer');
+            var compCard = document.getElementById('theater-completion-card');
+            var failCard = document.getElementById('theater-failure-card');
 
-            // Start Elapsed Timer
+            if (targetDisplay) targetDisplay.textContent = evalRes.normalized;
+            if (profileDisplay) profileDisplay.textContent = summaryProfile ? (summaryProfile.textContent || 'Full Baseline') : 'Full Baseline';
+            if (elapsedDisplay) elapsedDisplay.textContent = '00:00.0s';
+            if (compCard) compCard.style.display = 'none';
+            if (failCard) failCard.style.display = 'none';
+
+            // Reset 5 stage cards to waiting
+            var stageDefaults = [
+                ['DNS & Host Binding', 'A/AAAA records & safe subnet audit'],
+                ['TLS Handshake', 'TLS 1.3 protocol & certificate validity'],
+                ['Defensive Headers', 'CSP, HSTS, X-Frame-Options, MIME'],
+                ['Isolation & Cookies', 'CORS origin, Secure & HttpOnly flags'],
+                ['Posture Synthesis', 'Deterministic score calculation']
+            ];
+            for (var i = 1; i <= 5; i++) {
+                var card = document.getElementById('stage-card-' + i);
+                if (card) {
+                    card.className = 'stage-card waiting';
+                    var badge = document.getElementById('stage-badge-' + i);
+                    if (badge) badge.textContent = i;
+                    var sub = document.getElementById('stage-sub-' + i);
+                    if (sub) sub.textContent = stageDefaults[i - 1][1];
+                }
+            }
+
+            // Update page header status
+            var reconStatus = document.getElementById('recon-engine-status-text');
+            if (reconStatus) reconStatus.textContent = 'Recon Engine: Scanning';
+
+            // Reset terminal badge
+            var termBadge = document.getElementById('theater-terminal-badge');
+            if (termBadge) {
+                termBadge.textContent = 'STREAMING';
+                termBadge.className = 'terminal-badge badge-streaming';
+            }
+
+            // Reset terminal
+            var terminalBody = document.getElementById('theater-terminal-body');
+            if (terminalBody) {
+                terminalBody.innerHTML = '';
+            }
+
+            // Reset state
+            eventQueue = [];
+            lastSeq = 0;
+            isComplete = false;
+            completionData = null;
+            findingsCount = 0;
+            checksCompleted = 0;
+
+            // Start live elapsed timer
             timerStartTime = Date.now();
+            clearInterval(timerInterval);
             timerInterval = setInterval(function () {
-                runElapsedTimer.textContent = formatElapsed(Date.now() - timerStartTime);
+                var ms = Date.now() - timerStartTime;
+                if (elapsedDisplay) elapsedDisplay.textContent = formatElapsed(ms);
             }, 100);
 
-            // Stage 1
-            setStepperStage(1);
-            appendTerminalLog('Initializing passive reconnaissance pipeline on PID ' + Math.floor(1000 + Math.random() * 9000));
-            appendTerminalLog('Target address locked: ' + evalRes.normalized);
-            appendTerminalLog('Resolving DNS records & verifying RFC 1918 safe subnets...');
-
-            // Schedule stage transitions while fetch runs
-            var stage2Timer = setTimeout(function () {
-                setStepperStage(2);
-                appendTerminalLog('DNS A/AAAA resolved safely. Target host is public.');
-                appendTerminalLog('Negotiating TLS 1.3 cryptographic handshake & verifying certificate validity...');
-            }, 900);
-
-            var stage3Timer = setTimeout(function () {
-                setStepperStage(3);
-                appendTerminalLog('TLS session established. Cipher suite negotiated.');
-                appendTerminalLog('Dispatching non-intrusive HEAD/GET probes; auditing defensive HTTP response headers...');
-            }, 1800);
-
-            var stage4Timer = setTimeout(function () {
-                setStepperStage(4);
-                appendTerminalLog('Received defensive headers. Inspecting Content-Security-Policy & HSTS...');
-                appendTerminalLog('Analyzing cross-origin isolation (CORS, COOP, CORP) & session cookie flags...');
-            }, 2700);
-
-            var stage5Timer = setTimeout(function () {
-                setStepperStage(5);
-                appendTerminalLog('Synthesizing 18 AST baseline checks & calculating deterministic security score...');
-            }, 3400);
-
-            // Setup AbortController
-            scanAbortController = new AbortController();
-
-            // Submit form via fetch
+            // Submit POST /scan
             var formData = new FormData(form);
-            // Normalize target in form data
             formData.set('target', evalRes.normalized);
+            formData.set('async', '1');
 
             fetch(form.action, {
                 method: 'POST',
                 body: formData,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                signal: scanAbortController.signal
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
             })
-                .then(function (response) {
-                    clearTimeout(stage2Timer);
-                    clearTimeout(stage3Timer);
-                    clearTimeout(stage4Timer);
-                    clearTimeout(stage5Timer);
-                    clearInterval(timerInterval);
-
-                    var totalMs = Date.now() - timerStartTime;
-                    runElapsedTimer.textContent = formatElapsed(totalMs);
-
-                    return response.text().then(function (htmlText) {
-                        return { status: response.status, ok: response.ok, html: htmlText, durationMs: totalMs, finalUrl: response.url || '' };
+            .then(function (r) {
+                if (r.status === 429) {
+                    return r.json().then(function (errData) {
+                        throw new Error(errData.error || 'Concurrent scan limit reached (maximum 2 active scans).');
                     });
-                })
-                .then(function (res) {
-                    setStepperStage(6); // marks all done
-                    terminalBadge.textContent = 'DONE';
-                    appendTerminalLog('Reconnaissance audit complete. Analysis synthesized in ' + res.durationMs + ' ms.');
-
-                    // Parse response
-                    var parser = new DOMParser();
-                    var doc = parser.parseFromString(res.html, 'text/html');
-
-                    // Check if returned error
-                    var serverError = doc.querySelector('.auth-error, .target-error-msg, .error-message');
-                    if (serverError && !doc.querySelector('.results-section') && !doc.querySelector('.report-layout')) {
-                        showFailureState(serverError.textContent.trim());
-                        return;
-                    }
-
-                    // Extract scan ID from response URL or parsed DOM
-                    var scanId = '';
-                    if (res.finalUrl) {
-                        var urlMatch = res.finalUrl.match(/\/assessments\/([A-Za-z0-9_-]+)/);
-                        if (urlMatch) scanId = urlMatch[1];
-                    }
-                    if (!scanId) {
-                        var scanIdEl = doc.querySelector('[data-scan-id], .dashboard-overview .dashboard-card strong');
-                        if (scanIdEl) {
-                            scanId = scanIdEl.getAttribute('data-scan-id') || scanIdEl.textContent.trim();
-                        } else {
-                            var scanIdMatch = res.html.match(/scan_id[^\w]*([A-Za-z0-9_-]+)/) || res.html.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/);
-                            scanId = scanIdMatch ? scanIdMatch[1] : '';
-                        }
-                    }
-
-                    // Extract real finding counts from results.html
-                    var highCount = 0, medCount = 0, lowCount = 0, infoCount = 0, totalFindings = 0;
-                    var statHigh = doc.querySelector('.severity-high strong');
-                    if (statHigh) highCount = parseInt(statHigh.textContent.trim(), 10) || 0;
-                    var statMed = doc.querySelector('.severity-medium strong');
-                    if (statMed) medCount = parseInt(statMed.textContent.trim(), 10) || 0;
-                    var statLow = doc.querySelector('.severity-low strong');
-                    if (statLow) lowCount = parseInt(statLow.textContent.trim(), 10) || 0;
-                    var statInfo = doc.querySelector('.severity-info strong');
-                    if (statInfo) infoCount = parseInt(statInfo.textContent.trim(), 10) || 0;
-                    var statTotal = doc.querySelector('.dashboard-severity .severity-stat strong');
-                    if (statTotal) totalFindings = parseInt(statTotal.textContent.trim(), 10) || (highCount + medCount + lowCount + infoCount);
-
-                    var passedCount = Math.max(0, 18 - totalFindings);
-
-                    // Compute score & grade
-                    var calculatedScore = Math.max(10, 100 - (highCount * 15) - (medCount * 8) - (lowCount * 3));
-                    var calculatedGrade = 'GRADE ' + (calculatedScore >= 90 ? 'A' : (calculatedScore >= 80 ? 'B' : (calculatedScore >= 70 ? 'C' : (calculatedScore >= 60 ? 'D' : 'F'))));
-
-                    showSuccessState({
-                        score: calculatedScore,
-                        grade: calculatedGrade,
-                        durationMs: res.durationMs,
-                        scanId: scanId,
-                        high: highCount,
-                        medium: medCount,
-                        low: lowCount,
-                        info: infoCount,
-                        passed: passedCount,
-                        html: res.html
+                }
+                if (!r.ok) {
+                    return r.json().then(function (errData) {
+                        throw new Error(errData.error || ('Scan failed with status ' + r.status));
+                    }).catch(function (e) {
+                        throw new Error(e.message || ('Server returned HTTP ' + r.status));
                     });
-                })
-                .catch(function (err) {
-                    clearTimeout(stage2Timer);
-                    clearTimeout(stage3Timer);
-                    clearTimeout(stage4Timer);
-                    clearTimeout(stage5Timer);
-                    clearInterval(timerInterval);
-
-                    if (err.name === 'AbortError') {
-                        appendTerminalLog('Assessment aborted by operator.', formatElapsed(Date.now() - timerStartTime));
-                        returnToForm();
-                    } else {
-                        showFailureState(err.message || 'Connection timeout or network failure.');
-                    }
-                });
+                }
+                return r.json();
+            })
+            .then(function (data) {
+                if (!data.scan_id) {
+                    throw new Error(data.error || 'Failed to start scan.');
+                }
+                currentScanId = data.scan_id;
+                startPolling();
+                startQueueDispatcher();
+            })
+            .catch(function (err) {
+                handleScanFailure(err.message || 'Network error initiating assessment.');
+            });
         }
 
-        function showSuccessState(data) {
-            completionCard.style.display = 'block';
-            failureCard.style.display = 'none';
+        function startPolling() {
+            clearInterval(pollInterval);
+            pollInterval = setInterval(function () {
+                if (!currentScanId) return;
+                fetch('/api/scans/' + encodeURIComponent(currentScanId) + '/events?after=' + lastSeq, {
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('Failed to fetch events: ' + r.status);
+                    return r.json();
+                })
+                .then(function (data) {
+                    if (data.events && data.events.length > 0) {
+                        data.events.forEach(function (ev) {
+                            eventQueue.push(ev);
+                            if (ev.seq > lastSeq) lastSeq = ev.seq;
+                        });
+                    }
+                    if (data.is_complete) {
+                        isComplete = true;
+                        completionData = data;
+                        clearInterval(pollInterval);
+                    }
+                    if (data.status === 'Failed' || data.error) {
+                        clearInterval(pollInterval);
+                        if (data.error) {
+                            eventQueue.push({
+                                type: 'error',
+                                stage: 'general',
+                                message: data.error,
+                                t_ms: Date.now() - timerStartTime
+                            });
+                        }
+                    }
+                })
+                .catch(function (err) {
+                    console.error('Polling error:', err);
+                });
+            }, 250);
+        }
 
-            var scoreValEl = document.getElementById('completion-score-val');
-            var gradeBadgeEl = document.getElementById('completion-grade-badge');
-            var durationText = document.getElementById('completion-duration-text');
-            var ringProgress = document.getElementById('completion-ring-progress');
-            var breakdownRow = document.getElementById('completion-breakdown-row');
-            var btnFullReport = document.getElementById('btn-view-full-report');
+        function startQueueDispatcher() {
+            clearInterval(queueInterval);
+            queueInterval = setInterval(function () {
+                if (eventQueue.length > 0) {
+                    var ev = eventQueue.shift();
+                    processEvent(ev);
+                } else if (isComplete && completionData) {
+                    clearInterval(queueInterval);
+                    finishScanTheater(completionData);
+                }
+            }, 90);
+        }
 
-            if (scoreValEl) scoreValEl.textContent = data.score;
-            if (gradeBadgeEl) gradeBadgeEl.textContent = data.grade.toUpperCase();
-            if (durationText) durationText.textContent = 'Completed in ' + data.durationMs + ' ms';
+        function processEvent(ev) {
+            var ms = (ev.t_ms !== undefined && ev.t_ms !== null) ? ev.t_ms : (Date.now() - timerStartTime);
+            var tsStr = '[' + formatElapsed(ms) + ']';
 
-            // Animate Score Ring (circumference = 2 * PI * 42 = 263.89)
-            var circumference = 264;
-            var offset = circumference - (circumference * data.score / 100);
-            if (ringProgress) {
-                ringProgress.style.transition = 'stroke-dashoffset 1.2s ease-out';
-                setTimeout(function () {
-                    ringProgress.style.strokeDashoffset = offset;
-                }, 50);
+            if (ev.type === 'stage_start') {
+                if (ev.stage === 'validate' || ev.stage === 'dns') {
+                    setStageActive(1);
+                } else if (ev.stage === 'connect') {
+                    setStageCompleted(1);
+                    setStageActive(2);
+                } else if (ev.stage === 'headers') {
+                    setStageCompleted(2);
+                    setStageActive(3);
+                } else if (ev.stage === 'isolation') {
+                    setStageCompleted(3);
+                    setStageActive(4);
+                } else if (ev.stage === 'score') {
+                    setStageCompleted(4);
+                    setStageActive(5);
+                }
+                appendTerminalLine(tsStr, ev.message || ('Starting stage: ' + ev.stage));
+                announceLive(ev.message || ('Starting stage: ' + ev.stage));
+            }
+            else if (ev.type === 'stage_done') {
+                if (ev.stage === 'validate' || ev.stage === 'dns') {
+                    setStageCompleted(1);
+                } else if (ev.stage === 'connect') {
+                    if (ev.payload && (ev.payload.is_http || ev.payload.scheme === 'http')) {
+                        setStageNA(2, 'Plain HTTP (No TLS Handshake)');
+                    } else {
+                        setStageCompleted(2);
+                    }
+                } else if (ev.stage === 'headers') {
+                    setStageCompleted(3);
+                } else if (ev.stage === 'isolation') {
+                    setStageCompleted(4);
+                } else if (ev.stage === 'score' || ev.stage === 'save') {
+                    setStageCompleted(5);
+                }
+                appendTerminalLine(tsStr, ev.message || ('Completed stage: ' + ev.stage));
+            }
+            else if (ev.type === 'check_result') {
+                // Card activation rules based on check range
+                if (ev.check_id === 'CR-001') {
+                    setStageCompleted(1);
+                    setStageActive(2);
+                } else if (ev.check_id >= 'CR-002' && ev.check_id <= 'CR-011') {
+                    setStageCompleted(1);
+                    var card2 = document.getElementById('stage-card-2');
+                    if (card2 && !card2.classList.contains('na')) {
+                        setStageCompleted(2);
+                    }
+                    setStageActive(3);
+                } else if (ev.check_id >= 'CR-012') {
+                    setStageCompleted(3);
+                    setStageActive(4);
+                }
+
+                if (ev.status === 'finding') {
+                    findingsCount++;
+                }
+
+                appendTerminalLine(tsStr, ev.message);
+            }
+            else if (ev.type === 'info') {
+                appendTerminalLine(tsStr, ev.message);
+            }
+            else if (ev.type === 'error') {
+                var failedStage = 1;
+                if (ev.stage === 'connect') failedStage = 2;
+                else if (ev.stage === 'headers') failedStage = 3;
+                else if (ev.stage === 'isolation') failedStage = 4;
+                else if (ev.stage === 'score' || ev.stage === 'save') failedStage = 5;
+
+                setStageFailed(failedStage, 'Failed');
+                var termBadge = document.getElementById('theater-terminal-badge');
+                if (termBadge) {
+                    termBadge.textContent = 'FAILED';
+                    termBadge.className = 'terminal-badge badge-failed';
+                }
+                appendTerminalLine(tsStr, 'ERROR: ' + (ev.message || 'Assessment failed'));
+                handleScanFailure(ev.message);
+            }
+        }
+
+        function finishScanTheater(data) {
+            clearInterval(timerInterval);
+            clearInterval(pollInterval);
+            clearInterval(queueInterval);
+
+            // Mark all stages 1..5 completed (unless marked na or failed)
+            for (var i = 1; i <= 5; i++) {
+                var c = document.getElementById('stage-card-' + i);
+                if (c && !c.classList.contains('na') && !c.classList.contains('failed')) {
+                    setStageCompleted(i);
+                }
             }
 
-            // Build Breakdown Pills
+            var reconStatus = document.getElementById('recon-engine-status-text');
+            if (reconStatus) reconStatus.textContent = 'Recon Engine: Ready';
+
+            var termBadge = document.getElementById('theater-terminal-badge');
+            if (termBadge) {
+                termBadge.textContent = 'COMPLETE';
+                termBadge.className = 'terminal-badge badge-complete';
+            }
+
+            var durVal = data.duration_ms ? (data.duration_ms / 1000).toFixed(1) : ((Date.now() - timerStartTime) / 1000).toFixed(1);
+            var durSec = durVal + 's';
+            var gradeLetter = (data.grade || 'B').replace(/GRADE\s*/i, '').trim();
+
+            appendTerminalLine(
+                '[' + formatElapsed(data.duration_ms || (Date.now() - timerStartTime)) + ']',
+                'Assessment finalized. Score: ' + data.score + '/100 (Grade ' + gradeLetter + ')'
+            );
+
+            var completionCard = document.getElementById('theater-completion-card');
+            if (completionCard) completionCard.style.display = 'block';
+
+            var headlineEl = document.getElementById('theater-completion-headline');
+            if (headlineEl) headlineEl.textContent = 'Done in ' + durSec + ': ' + gradeLetter + ' (' + data.score + '/100)';
+
+            var gradePill = document.getElementById('theater-grade-pill');
+            if (gradePill) gradePill.textContent = 'GRADE ' + gradeLetter;
+
+            var compEl = document.getElementById('theater-comparison-text');
+            if (compEl) {
+                if (data.comparison_text) {
+                    compEl.textContent = data.comparison_text;
+                    compEl.style.display = 'block';
+                } else {
+                    compEl.style.display = 'none';
+                }
+            }
+
+            var durMuted = document.getElementById('theater-duration-text');
+            if (durMuted) durMuted.textContent = 'Total reconnaissance duration: ' + durSec;
+
+            animateScoreRing(data.score || 0);
+
+            var ringWrap = document.getElementById('theater-ring-wrapper');
+            if (ringWrap) {
+                if (data.score_improved) {
+                    ringWrap.classList.add('theater-ring-improved');
+                } else {
+                    ringWrap.classList.remove('theater-ring-improved');
+                }
+            }
+
+            var breakdownRow = document.getElementById('theater-breakdown-row');
             if (breakdownRow) {
-                var pillsHtml = '<span class="severity-pill low" style="padding: 4px 8px; font-size: 11px;">' + (data.passed || 10) + ' Passed</span>';
-                if (data.high > 0) {
-                    pillsHtml += '<span class="severity-pill high" style="padding: 4px 8px; font-size: 11px;">' + data.high + ' High</span>';
+                var passedCount = (data.counts && data.counts.passed !== undefined) ? data.counts.passed : Math.max(0, 18 - findingsCount);
+                var notEvalCount = (data.counts && data.counts.not_evaluated !== undefined) ? data.counts.not_evaluated : 0;
+                var toFixCount = (data.counts && data.counts.to_fix !== undefined) ? data.counts.to_fix : findingsCount;
+                var pillsHtml = '<span class="terminal-chip chip-pass" style="font-size: 12px; padding: 4px 8px;">' + passedCount + ' Passed</span>';
+                if (notEvalCount > 0) {
+                    pillsHtml += '<span class="terminal-chip chip-na" style="font-size: 12px; padding: 4px 8px; margin-left: 6px; background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3);">' + notEvalCount + ' Not evaluated</span>';
                 }
-                if (data.medium > 0) {
-                    pillsHtml += '<span class="severity-pill medium" style="padding: 4px 8px; font-size: 11px;">' + data.medium + ' Medium</span>';
-                }
-                if (data.low > 0) {
-                    pillsHtml += '<span class="severity-pill low" style="padding: 4px 8px; font-size: 11px;">' + data.low + ' Low</span>';
-                }
-                if (data.info > 0) {
-                    pillsHtml += '<span class="severity-pill low" style="padding: 4px 8px; font-size: 11px; background: rgba(59,130,246,0.15); color: #60a5fa;">' + data.info + ' Info</span>';
+                if (toFixCount > 0) {
+                    pillsHtml += '<span class="terminal-chip chip-medium" style="font-size: 12px; padding: 4px 8px; margin-left: 6px;">' + toFixCount + ' To fix</span>';
                 }
                 breakdownRow.innerHTML = pillsHtml;
             }
 
-            // Link Full Report Button
-            if (btnFullReport) {
-                var destinationUrl = data.scanId ? ('/assessments/' + encodeURIComponent(data.scanId)) : '/dashboard';
-                btnFullReport.setAttribute('href', destinationUrl);
-                btnFullReport.onclick = function (e) {
-                    e.preventDefault();
-                    window.location.href = destinationUrl;
-                };
+            var viewBtn = document.getElementById('theater-btn-view-report');
+            if (viewBtn) {
+                viewBtn.setAttribute('href', '/assessments/' + encodeURIComponent(currentScanId));
             }
 
-            // Toast notification
-            if (window.showToast) {
-                window.showToast('Reconnaissance audit completed for ' + targetInput.value + ' (Score: ' + data.score + ')', 'success');
-            }
+            announceLive('Reconnaissance assessment complete. Grade ' + gradeLetter + ', Score ' + data.score + ' out of 100.');
         }
 
-        function showFailureState(msg) {
-            terminalBadge.textContent = 'FAILED';
-            terminalBadge.style.color = 'var(--color-critical)';
-            completionCard.style.display = 'none';
-            failureCard.style.display = 'block';
-            if (failureDesc) failureDesc.textContent = msg || 'Assessment failed due to network unreachable or invalid host.';
-            appendTerminalLog('ERROR: ' + (msg || 'Reconnaissance execution halted.'));
+        function animateScoreRing(targetScore) {
+            var scoreNumEl = document.getElementById('theater-score-number');
+            var ringEl = document.getElementById('completion-ring-progress');
+            var circumference = 264;
+
+            var duration = 1000;
+            var startTime = performance.now();
+
+            function step(now) {
+                var elapsed = now - startTime;
+                var progress = Math.min(elapsed / duration, 1);
+                var easeProgress = 1 - Math.pow(1 - progress, 3);
+                var scoreVal = Math.round(targetScore * easeProgress);
+                if (scoreNumEl) scoreNumEl.textContent = scoreVal;
+
+                if (ringEl) {
+                    var offset = circumference - (circumference * (targetScore * easeProgress) / 100);
+                    ringEl.style.strokeDashoffset = offset;
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    if (scoreNumEl) scoreNumEl.textContent = targetScore;
+                    if (ringEl) {
+                        var finalOffset = circumference - (circumference * targetScore / 100);
+                        ringEl.style.strokeDashoffset = finalOffset;
+                    }
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        function handleScanFailure(errorMsg) {
+            clearInterval(timerInterval);
+            clearInterval(pollInterval);
+            clearInterval(queueInterval);
+
+            var failCard = document.getElementById('theater-failure-card');
+            var compCard = document.getElementById('theater-completion-card');
+            if (compCard) compCard.style.display = 'none';
+            if (failCard) failCard.style.display = 'block';
+
+            var descEl = document.getElementById('theater-failure-desc');
+            if (descEl) descEl.textContent = errorMsg || 'Assessment halted due to connection or DNS resolution failure.';
+
+            announceLive('Assessment failed: ' + (errorMsg || 'Connection or DNS failure'));
+        }
+
+        function cancelCurrentScan() {
+            if (!currentScanId) {
+                returnToForm();
+                return;
+            }
+            var termBadge = document.getElementById('theater-terminal-badge');
+            if (termBadge) {
+                termBadge.textContent = 'CANCELLED';
+                termBadge.className = 'terminal-badge badge-cancelled';
+            }
+            appendTerminalLine('[' + formatElapsed(Date.now() - timerStartTime) + ']', 'Cancelling scan ' + currentScanId + '...');
+            fetch('/api/scans/' + encodeURIComponent(currentScanId) + '/cancel', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            }).finally(function () {
+                clearInterval(timerInterval);
+                clearInterval(pollInterval);
+                clearInterval(queueInterval);
+                var reconStatus = document.getElementById('recon-engine-status-text');
+                if (reconStatus) reconStatus.textContent = 'Recon Engine: Ready';
+                setTimeout(returnToForm, 600);
+            });
         }
 
         function returnToForm() {
-            if (scanAbortController) {
-                try { scanAbortController.abort(); } catch (e) { }
-                scanAbortController = null;
-            }
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-            }
+            clearInterval(timerInterval);
+            clearInterval(pollInterval);
+            clearInterval(queueInterval);
+            var reconStatus = document.getElementById('recon-engine-status-text');
+            if (reconStatus) reconStatus.textContent = 'Recon Engine: Ready';
             runPanel.style.display = 'none';
             configGrid.style.display = 'grid';
             configGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         // Cancel Button
-        if (btnCancelScan) {
-            btnCancelScan.addEventListener('click', returnToForm);
+        var btnCancel = document.getElementById('theater-cancel-btn');
+        if (btnCancel) {
+            btnCancel.addEventListener('click', cancelCurrentScan);
         }
         // Retry Button
-        if (btnRetryScan) {
-            btnRetryScan.addEventListener('click', function () {
+        var btnRetry = document.getElementById('theater-btn-retry');
+        if (btnRetry) {
+            btnRetry.addEventListener('click', function () {
                 executeAssessment();
             });
         }
         // Edit Target Button
-        if (btnEditTarget) {
-            btnEditTarget.addEventListener('click', returnToForm);
+        var btnEdit = document.getElementById('theater-btn-edit-target');
+        if (btnEdit) {
+            btnEdit.addEventListener('click', returnToForm);
         }
         // Run Another Button
-        var btnRunAnother = document.getElementById('btn-run-another');
+        var btnRunAnother = document.getElementById('theater-btn-run-another');
         if (btnRunAnother) {
             btnRunAnother.addEventListener('click', function () {
                 targetInput.value = '';

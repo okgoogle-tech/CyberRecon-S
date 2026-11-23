@@ -161,6 +161,33 @@ def test_valid_hsts_removes_finding():
     )
 
 
+def test_hsts_max_age_thresholds_zero_sixty_and_six_months():
+    """
+    Test HSTS max-age thresholds:
+    - max-age=0: finding emitted (disables HSTS)
+    - max-age=60: finding emitted (too short, < 6 months)
+    - max-age=31536000: passes (>= 6 months / 15768000s)
+    """
+    # 1. max-age=0
+    recon_zero = build_recon(headers={"Strict-Transport-Security": "max-age=0"})
+    findings_zero = analyze_security(recon_zero)
+    assert "CR-002" in finding_codes(findings_zero)
+    hsts_zero = next(f for f in findings_zero if f.get("finding_code") == "CR-002" or f.get("id") == "CR-002")
+    assert "disables HSTS" in hsts_zero["evidence"]
+
+    # 2. max-age=60
+    recon_short = build_recon(headers={"Strict-Transport-Security": "max-age=60; includeSubDomains"})
+    findings_short = analyze_security(recon_short)
+    assert "CR-002" in finding_codes(findings_short)
+    hsts_short = next(f for f in findings_short if f.get("finding_code") == "CR-002" or f.get("id") == "CR-002")
+    assert "too short" in hsts_short["evidence"]
+
+    # 3. max-age=31536000
+    recon_valid = build_recon(headers={"Strict-Transport-Security": "max-age=31536000; includeSubDomains"})
+    findings_valid = analyze_security(recon_valid)
+    assert "CR-002" not in finding_codes(findings_valid)
+
+
 def test_missing_csp_detected():
 
     recon = build_recon()

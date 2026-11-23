@@ -26,10 +26,9 @@
     text-decoration: none;
     border: 1px solid transparent;
     transition: transform 140ms var(--ease-out-expo),
-                background-color 180ms ease,
-                border-color 180ms ease,
-                box-shadow 180ms ease,
-                color 180ms ease;
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease;
     user-select: none;
     white-space: nowrap;
 }
@@ -46,14 +45,14 @@
     background-color: var(--color-mint);
     color: var(--text-on-accent);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2),
-                0 0 16px var(--color-mint-glow);
+        0 0 16px var(--color-mint-glow);
     padding: 10px 18px;
 }
 
 .btn-primary:hover {
     background-color: var(--color-mint-hover);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25),
-                0 0 24px var(--color-mint-glow);
+        0 0 24px var(--color-mint-glow);
 }
 
 /* Ghost Button (Transparent, Subtle Border on Hover) */
@@ -100,9 +99,23 @@
 }
 
 /* Button Sizes */
-.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: var(--radius-sm); }
-.btn-lg { padding: 13px 24px; font-size: 15px; border-radius: var(--radius-lg); }
-.btn-icon-only { width: 36px; height: 36px; padding: 0; }
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: var(--radius-sm);
+}
+
+.btn-lg {
+    padding: 13px 24px;
+    font-size: 15px;
+    border-radius: var(--radius-lg);
+}
+
+.btn-icon-only {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+}
 
 /* =========================================================
    2. INPUTS & FORM CONTROLS
@@ -122,7 +135,7 @@
     padding: 10px 14px;
     outline: none;
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
-    transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+    transition: border-color var(--duration-fast) ease;
 }
 
 .input:focus,
@@ -131,7 +144,7 @@
 .form-textarea:focus {
     border-color: var(--color-mint);
     box-shadow: 0 0 0 3px var(--color-mint-subtle),
-                inset 0 1px 2px rgba(0, 0, 0, 0.2);
+        inset 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .input::placeholder {
@@ -165,7 +178,7 @@
     place-content: center;
     margin-top: 2px;
     flex-shrink: 0;
-    transition: all var(--duration-micro) var(--ease-out-expo);
+    transition: color var(--duration-micro) var(--ease-out-expo), background-color var(--duration-micro) var(--ease-out-expo), border-color var(--duration-micro) var(--ease-out-expo), opacity var(--duration-micro) var(--ease-out-expo);
 }
 
 .custom-radio input[type="radio"] {
@@ -319,7 +332,7 @@
     align-items: center;
     gap: 6px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1;
     padding: 4px 8px;
@@ -378,7 +391,7 @@
     overflow: hidden;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
+    transition: border-color var(--duration-base) ease;
 }
 
 .card:hover {
@@ -390,20 +403,32 @@
    ========================================================= */
 
 .skeleton {
-    background: linear-gradient(
-        90deg,
-        var(--surface-ink-900) 0%,
-        var(--surface-ink-850) 50%,
-        var(--surface-ink-900) 100%
-    );
-    background-size: 200% 100%;
-    animation: skeleton-sweep 1.8s ease-in-out infinite;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface-ink-900);
     border-radius: var(--radius-sm);
 }
 
+.skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.05) 50%,
+            transparent 100%);
+    animation: skeleton-sweep 1.8s ease-in-out infinite;
+}
+
 @keyframes skeleton-sweep {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+    0% {
+        transform: translateX(-100%);
+    }
+
+    100% {
+        transform: translateX(100%);
+    }
 }
 
 .empty-state {
@@ -452,9 +477,9 @@
 .data-table th {
     padding: 12px 16px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--text-muted);
     background-color: var(--surface-ink-950);
@@ -475,4 +500,286 @@
 
 .data-table tbody tr:hover {
     background-color: var(--surface-ink-850);
+}
+
+/* =========================================================
+   9. NAVBAR, BRAND, SHELL & APPLICATION FOOTERS
+   ========================================================= */
+
+.container {
+    width: 100%;
+    max-width: var(--container-max-width, 1280px);
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(16px, 4vw, 32px);
+    padding-right: clamp(16px, 4vw, 32px);
+    box-sizing: border-box;
+}
+
+.navbar {
+    width: 100%;
+    min-height: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--border-hairline, rgba(255, 255, 255, 0.08));
+    background: rgba(5, 8, 15, 0.95);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+[data-theme="light"] .navbar {
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.nav-container {
+    width: 100%;
+    max-width: var(--container-max-width, 1280px);
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(16px, 4vw, 32px);
+    padding-right: clamp(16px, 4vw, 32px);
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display, sans-serif);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.brand-logo {
+    display: block;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.brand-text {
+    display: inline-flex;
+    align-items: baseline;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+
+.brand-text span {
+    color: var(--color-mint, #10b981);
+    font-weight: 800;
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-link {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: var(--text-primary);
+    background: var(--surface-ink-850);
+}
+
+.theme-toggle-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-ink-900);
+    border: 1px solid var(--hairline);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-toggle-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--hairline-strong);
+}
+
+.theme-toggle-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+}
+
+[data-theme="light"] .theme-toggle-btn .icon-moon {
+    display: block;
+}
+
+[data-theme="light"] .theme-toggle-btn .icon-sun {
+    display: none;
+}
+
+.theme-toggle-btn .icon-moon {
+    display: none;
+}
+
+.theme-toggle-btn .icon-sun {
+    display: block;
+}
+
+.nav-mobile-controls {
+    display: none;
+}
+
+@media (max-width: 768px) {
+
+    .nav-links,
+    .nav-actions {
+        display: none;
+    }
+
+    .nav-mobile-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+}
+
+/* Site Footer */
+.site-footer {
+    border-top: 1px solid var(--hairline);
+    background: var(--surface-ink-950);
+    padding-top: 48px;
+    margin-top: 56px;
+}
+
+.footer-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 40px;
+    padding-bottom: 40px;
+    flex-wrap: wrap;
+}
+
+.footer-brand {
+    max-width: 320px;
+}
+
+.footer-tagline {
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 44px;
+}
+
+.footer-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.footer-col-title {
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    margin-bottom: 4px;
+}
+
+.footer-col a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: color 0.15s ease;
+}
+
+.footer-col a:hover {
+    color: var(--color-mint);
+}
+
+.footer-bottom {
+    border-top: 1px solid var(--hairline-subtle);
+    padding: 20px 0;
+}
+
+.footer-bottom-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Slim One-Line Footer for Authenticated App Workspace */
+.app-slim-footer {
+    border-top: 1px solid var(--hairline);
+    background: var(--surface-ink-950);
+    padding: 14px 0;
+    margin-top: auto;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.slim-footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.slim-footer-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.slim-footer-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 12px;
+    transition: color 0.15s ease;
+}
+
+.slim-footer-links a:hover {
+    color: var(--text-primary);
 }

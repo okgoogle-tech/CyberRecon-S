@@ -1,0 +1,277 @@
+{
+  "generated_at": "2026-11-20T03:36:03.354437+00:00",
+  "demo_account": "demo@cyberrecon.local",
+  "demo_password": "W9KwtinmPzAM2TD4TJbfpgA1!",
+  "database": "C:\\Users\\sujal\\AppData\\Local\\Temp\\cyberrecon_review_umg8zrvo.db",
+  "skipped_steps": [],
+  "failed_slices": [],
+  "landing_perf": {
+    "frame_timing": {
+      "avg_frame_ms": 34.69,
+      "p95_frame_ms": 50.1,
+      "pct_over_20ms": 79.07,
+      "total_frames": 86,
+      "listeners": {
+        "scroll": 2,
+        "mousemove": 1
+      },
+      "long_tasks": 0,
+      "cls": 0,
+      "lcp_ms": 1520
+    },
+    "css_properties": {
+      "all_animated_properties": [
+        "all",
+        "all (transition: all)",
+        "background",
+        "background-color",
+        "background-position-x",
+        "background-position-y",
+        "border-bottom-color",
+        "border-color",
+        "border-left-color",
+        "border-right-color",
+        "border-top-color",
+        "box-shadow",
+        "color",
+        "height",
+        "max-height",
+        "opacity",
+        "outline-color",
+        "outline-style",
+        "outline-width",
+        "padding",
+        "stroke-dashoffset",
+        "top",
+        "transform",
+        "width"
+      ],
+      "non_composited_properties": [
+        "all",
+        "all (transition: all)",
+        "background",
+        "background-color",
+        "background-position-x",
+        "background-position-y",
+        "border-bottom-color",
+        "border-color",
+        "border-left-color",
+        "border-right-color",
+        "border-top-color",
+        "box-shadow",
+        "color",
+        "height",
+        "max-height",
+        "outline-color",
+        "outline-style",
+        "outline-width",
+        "padding",
+        "stroke-dashoffset",
+        "top",
+        "width"
+      ]
+    },
+    "asset_sizes_bytes": {
+      "javascript": {
+        "landing-animations.js": 13195
+      },
+      "stylesheets": {
+        "style.css": 226967,
+        "landing.css": 28614,
+        "tokens.css": 9054,
+        "base.css": 5134,
+        "motifs.css": 6119,
+        "components.css": 12111
+      }
+    }
+  },
+  "dashboard_perf": {
+    "frame_timing": {
+      "avg_frame_ms": 16.67,
+      "p95_frame_ms": 16.8,
+      "pct_over_20ms": 0,
+      "total_frames": 180,
+      "listeners": {
+        "scroll": 1,
+        "mousemove": 0
+      },
+      "long_tasks": 0,
+      "cls": 0,
+      "lcp_ms": 136
+    },
+    "css_properties": {
+      "all_animated_properties": [
+        "all",
+        "all (transition: all)",
+        "background",
+        "border-bottom-color",
+        "border-color",
+        "border-left-color",
+        "border-right-color",
+        "border-top-color",
+        "box-shadow",
+        "height",
+        "max-height",
+        "opacity",
+        "outline-color",
+        "outline-style",
+        "outline-width",
+        "padding",
+        "stroke-dashoffset",
+        "top",
+        "transform",
+        "width"
+      ],
+      "non_composited_properties": [
+        "all",
+        "all (transition: all)",
+        "background",
+        "border-bottom-color",
+        "border-color",
+        "border-left-color",
+        "border-right-color",
+        "border-top-color",
+        "box-shadow",
+        "height",
+        "max-height",
+        "outline-color",
+        "outline-style",
+        "outline-width",
+        "padding",
+        "stroke-dashoffset",
+        "top",
+        "width"
+      ]
+    },
+    "asset_sizes_bytes": {
+      "javascript": {},
+      "stylesheets": {
+        "style.css": 0,
+        "tokens.css": 0,
+        "base.css": 0,
+        "motifs.css": 0,
+        "components.css": 0,
+        "dashboard.css": 0
+      }
+    }
+  },
+  "page_telemetry": {
+    "landing_1440_dark_logged_out": {
+      "has_overflow": false,
+      "sub_12px_count": 61
+    },
+    "about_1440_dark_logged_out": {
+      "has_overflow": false,
+      "sub_12px_count": 252
+    },
+    "privacy_1440_dark_logged_out": {
+      "has_overflow": false,
+      "sub_12px_count": 36
+    },
+    "terms_1440_dark_logged_out": {
+      "has_overflow": false,
+      "sub_12px_count": 36
+    },
+    "login_1440_dark_logged_out": {
+      "has_overflow": false,
+      "sub_12px_count": 34
+    },
+    "register_1440_dark_logged_out": {
+      "has_overflow": false,
+      "sub_12px_count": 36
+    },
+    "not_found_1440_dark_logged_out": {
+      "has_overflow": false,
+      "sub_12px_count": 36
+    },
+    "dashboard_1440_dark_seeded_30d": {
+      "has_overflow": false,
+      "sub_12px_count": 218
+    },
+    "dashboard_1440_dark_1scan": {
+      "has_overflow": false,
+      "sub_12px_count": 158
+    },
+    "dashboard_1440_dark_0scan": {
+      "has_overflow": false,
+      "sub_12px_count": 45
+    },
+    "new_1440_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 138
+    },
+    "report_https_1440_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 83
+    },
+    "report_http_1440_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 97
+    },
+    "history_1440_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 338
+    },
+    "compare_1440_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 73
+    },
+    "targets_1440_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 77
+    },
+    "settings_1440_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 44
+    },
+    "landing_390_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 67
+    },
+    "about_390_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 258
+    },
+    "dashboard_390_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 218
+    },
+    "new_390_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 139
+    },
+    "report_390_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 83
+    },
+    "landing_1440_light": {
+      "has_overflow": false,
+      "sub_12px_count": 67
+    },
+    "about_1440_light": {
+      "has_overflow": false,
+      "sub_12px_count": 258
+    },
+    "dashboard_1440_light": {
+      "has_overflow": false,
+      "sub_12px_count": 218
+    },
+    "report_1440_light": {
+      "has_overflow": false,
+      "sub_12px_count": 83
+    },
+    "landing_1024_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 67
+    },
+    "dashboard_1024_dark": {
+      "has_overflow": false,
+      "sub_12px_count": 218
+    }
+  },
+  "console_errors": [
+    "[not_found_1440_dark_logged_out] Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+  ],
+  "console_warnings": [],
+  "failed_network_requests": []
+}

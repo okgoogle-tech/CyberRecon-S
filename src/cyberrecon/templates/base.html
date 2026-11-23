@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- build: {{ build_stamp }} -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -29,7 +30,17 @@
     <meta property="og:image" content="{{ url_for('static', filename='img/og-image.png', _external=True) }}">
     <meta property="og:title" content="CyberRecon | Passive Security Analysis">
     <meta property="og:description" content="Non-intrusive, authorized passive web reconnaissance and configuration security assessment platform.">
+    <!-- Design System Foundation & Shell Chrome (Loaded on Every Page) -->
+    <link rel="stylesheet" href="{{ versioned_static('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ versioned_static('css/base.css') }}">
+    <link rel="stylesheet" href="{{ versioned_static('css/components.css') }}">
+
+    {% if active_page in ['landing', 'dashboard'] or request.endpoint in ['home', 'dashboard'] %}
+    <link rel="stylesheet" href="{{ versioned_static('css/motifs.css') }}">
+    {% else %}
     <link rel="stylesheet" href="{{ versioned_static('css/style.css') }}">
+    {% endif %}
+    <link rel="stylesheet" href="{{ versioned_static('css/shell.css') }}">
     {% block head %}{% endblock %}
     {% block extra_head %}{% endblock %}
 </head>
@@ -94,8 +105,8 @@
                 <a href="{{ url_for('about') }}" class="nav-link {% if active_page == 'about' or request.endpoint == 'about' %}active{% endif %}" role="menuitem">About</a>
             </nav>
 
-            <a href="{{ url_for('login') }}" class="btn-ghost {% if active_page == 'login' or request.endpoint == 'login' %}active{% endif %}">Login</a>
-            <a href="{{ url_for('register') }}" class="btn-primary {% if active_page == 'register' or request.endpoint == 'register' %}active{% endif %}" style="padding: 7px 16px; font-size: 13px; font-weight: 600; text-decoration: none;">Register</a>
+            <a href="{{ url_for('login') }}" class="btn-ghost nav-login-btn {% if active_page == 'login' or request.endpoint == 'login' %}active{% endif %}">Login</a>
+            <a href="{{ url_for('register') }}" class="btn-primary nav-register-btn {% if active_page == 'register' or request.endpoint == 'register' %}active{% endif %}">Register</a>
             {% endif %}
 
             <!-- Theme Toggle Button -->
@@ -127,7 +138,7 @@
                         <polyline points="6 9 12 15 18 9"></polyline>
                     </svg>
                 </button>
-                <div class="user-dropdown-menu" id="user-dropdown-menu" role="menu">
+                <div class="user-dropdown-menu" id="user-dropdown-menu" role="menu" hidden>
                     <div class="dropdown-user-info">
                         <div class="dropdown-username">{{ current_username }}</div>
                         <div class="dropdown-session">
@@ -204,7 +215,7 @@
     </div>
 
     <!-- Mobile Navigation Drawer with Focus Trap -->
-    <div id="mobile-nav-drawer" class="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu">
+    <div id="mobile-nav-drawer" class="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu" hidden>
         <div class="mobile-nav-links">
             {% if current_user_id %}
             <a href="{{ url_for('dashboard') }}" class="mobile-nav-item {% if active_page == 'dashboard' or request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
@@ -216,7 +227,7 @@
             <a href="{{ url_for('about') }}" class="mobile-nav-item {% if active_page == 'about' or request.endpoint == 'about' %}active{% endif %}">About &amp; Methodology</a>
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); margin-top: 8px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <span class="avatar-circle" style="width: 24px; height: 24px; font-size: 11px;">{{ current_username[0]|upper if current_username else 'U' }}</span>
+                    <span class="avatar-circle" style="width: 24px; height: 24px; font-size: 12px;">{{ current_username[0]|upper if current_username else 'U' }}</span>
                     <span class="nav-user">{{ current_username }}</span>
                 </div>
                 <a href="{{ url_for('logout') }}" class="btn-ghost" style="padding: 4px 10px; font-size: 12px;">Sign Out</a>
@@ -236,8 +247,21 @@
 </main>
 
 {% if active_page not in ['login', 'register'] and request.endpoint not in ['login', 'register'] %}
+{% if current_user_id and active_page in ['dashboard', 'history', 'scan_detail', 'report', 'compare', 'targets', 'settings', 'new'] %}
+<!-- Slim One-Line Footer for Authenticated App Workspace -->
+<footer class="app-slim-footer" role="contentinfo" title="Build: {{ build_stamp }} &bull; v1.2">
+    <div class="container slim-footer-inner">
+        <span class="slim-footer-brand" title="Build: {{ build_stamp }} &bull; v1.2">&copy; 2026 CyberRecon &bull; Strictly passive analysis &bull; Authorized targets only (Build: <code style="font-family: var(--font-mono); font-size: 11px;">{{ build_stamp }}</code>)</span>
+        <div class="slim-footer-links">
+            <a href="{{ url_for('about') }}">About &amp; Methodology</a>
+            <a href="{{ url_for('terms') }}">Terms</a>
+            <a href="{{ url_for('privacy') }}">Privacy</a>
+        </div>
+    </div>
+</footer>
+{% else %}
 <!-- Global Site Footer (Single .container shell) -->
-<footer class="site-footer" role="contentinfo">
+<footer class="site-footer" role="contentinfo" title="Build: {{ build_stamp }} &bull; v1.2">
     <div class="container footer-container">
         <div class="footer-brand">
             <a href="{{ url_for('home') }}" class="brand" aria-label="CyberRecon Home">
@@ -302,9 +326,10 @@
     </div>
 </footer>
 {% endif %}
+{% endif %}
 
 <!-- Global Command Palette Modal (Ctrl/Cmd+K) -->
-<div class="cmd-palette-backdrop" id="cmd-palette-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Command Palette">
+<div class="cmd-palette-backdrop" id="cmd-palette-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Command Palette" hidden>
     <div class="cmd-palette-dialog">
         <div class="cmd-search-bar">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -535,11 +560,17 @@ document.addEventListener('DOMContentLoaded', function () {
         avatarBtn.addEventListener('click', function (e) {
             e.stopPropagation();
             var isOpen = userDropdownMenu.classList.toggle('show');
+            if (isOpen) {
+                userDropdownMenu.removeAttribute('hidden');
+            } else {
+                userDropdownMenu.setAttribute('hidden', '');
+            }
             avatarBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
         document.addEventListener('click', function (e) {
             if (!avatarBtn.contains(e.target) && !userDropdownMenu.contains(e.target)) {
                 userDropdownMenu.classList.remove('show');
+                userDropdownMenu.setAttribute('hidden', '');
                 avatarBtn.setAttribute('aria-expanded', 'false');
             }
         });
@@ -554,6 +585,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (mobileMenuBtn && mobileDrawer) {
         mobileMenuBtn.addEventListener('click', function () {
             var isOpen = mobileDrawer.classList.toggle('open');
+            if (isOpen) {
+                mobileDrawer.removeAttribute('hidden');
+            } else {
+                mobileDrawer.setAttribute('hidden', '');
+            }
             mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             if (iconBars && iconClose) {
                 iconBars.style.display = isOpen ? 'none' : 'block';
@@ -572,6 +608,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!cmdModal) return;
         cmdModal.classList.add('active');
         cmdModal.classList.add('show');
+        cmdModal.removeAttribute('hidden');
         cmdModal.setAttribute('aria-hidden', 'false');
         if (cmdSearchInput) {
             cmdSearchInput.value = '';
@@ -584,6 +621,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!cmdModal) return;
         cmdModal.classList.remove('active');
         cmdModal.classList.remove('show');
+        cmdModal.setAttribute('hidden', '');
         cmdModal.setAttribute('aria-hidden', 'true');
     }
 

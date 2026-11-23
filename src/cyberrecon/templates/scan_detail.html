@@ -5,14 +5,15 @@
 {% block title %}Assessment Report: {{ scan.scan_id }} | CyberRecon{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/report.css') }}?v=1.0">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/report.css') }}?v=2.0">
 {% endblock %}
 
 {% block content %}
 <div class="report-page-shell report-container">
 
     <!-- Breadcrumb Trail -->
-    <nav class="breadcrumb-trail" aria-label="Breadcrumb" style="display: flex; gap: 8px; font-size: 12px; color: var(--text-dim); margin-bottom: 16px; font-family: var(--font-mono);">
+    <nav class="breadcrumb-trail" aria-label="Breadcrumb"
+        style="display: flex; gap: 8px; font-size: 12px; color: var(--text-dim); margin-bottom: 16px; font-family: var(--font-mono);">
         <a href="{{ url_for('dashboard') }}" style="color: var(--text-dim); text-decoration: none;">Dashboard</a>
         <span>/</span>
         <a href="{{ url_for('history') }}" style="color: var(--text-dim); text-decoration: none;">History</a>
@@ -25,8 +26,10 @@
          ===================================================== -->
     <header class="report-header-card" aria-label="Assessment Overview">
         <div class="report-header-left">
-            <!-- Posture Ring Macro -->
-            {{ ui.posture_ring(score=posture_data.score, grade=posture_data.grade, size=108) }}
+            <!-- Posture Ring Macro with Honest Count-Up Animation -->
+            <div class="report-ring-container" id="report-ring-wrapper">
+                {{ ui.posture_ring(score=posture_data.score, grade=posture_data.grade, size=108, animated=True) }}
+            </div>
 
             <div class="report-target-meta">
                 <div class="report-eyebrow">
@@ -35,15 +38,55 @@
                 </div>
                 <h1 class="report-target-title">
                     {{ scan.target }}
-                    <a href="{{ scan.target }}" target="_blank" rel="noopener noreferrer" title="Visit target endpoint" style="color: var(--text-dim); text-decoration: none;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    <a href="{{ scan.target }}" target="_blank" rel="noopener noreferrer" title="Visit target endpoint"
+                        style="color: var(--text-dim); text-decoration: none;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                        </svg>
                     </a>
                 </h1>
+
+                <!-- One-Line Verdict Line -->
+                <div class="report-verdict-line">
+                    <span class="badge badge-pass"
+                        style="background: var(--surface-card-hover); border-color: var(--border-hairline); color: var(--text-primary); font-size: 13px;">
+                        {{ verdict }}
+                    </span>
+                </div>
+
+                <!-- Meta Chips: Transport Scheme, HTTP Status, Duration -->
                 <div class="report-meta-pills">
-                    <span class="report-meta-pill">ID: {{ scan.scan_id }}</span>
-                    <span class="report-meta-pill">Started: {{ scan.started_at }}</span>
-                    <span class="report-meta-pill">Duration: {{ scan.duration_ms }}ms</span>
-                    <span class="report-meta-pill" style="color: var(--color-mint); border-color: var(--color-mint-border);">Model: {{ score_version }}</span>
+                    {% if scan.target.startswith('https://') %}
+                    <span class="report-meta-pill meta-chip-https" title="Transport encryption verified">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" style="margin-right: 4px;">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        HTTPS Encrypted
+                    </span>
+                    {% else %}
+                    <span class="report-meta-pill meta-chip-http" title="Unencrypted plain HTTP communication">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" style="margin-right: 4px;">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+                        </svg>
+                        HTTP Unencrypted Warning
+                    </span>
+                    {% endif %}
+                    <span class="report-meta-pill" title="HTTP Status Code">HTTP {{ scan.http_status or 200 }}</span>
+                    <span class="report-meta-pill" title="Assessment Duration">Duration: {{ scan.duration_ms }}ms</span>
+                    <span class="report-meta-pill" title="Assessment Date & Time">Scanned: {{ scan.started_at or scan.timestamp }}</span>
+                    <span class="report-meta-pill" title="Assessment Model">Model: {{ score_version }}</span>
+                    {% if scan.lab_mode %}
+                    <span class="report-meta-pill badge-lab" style="background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.4); color: #38bdf8; font-weight: 600;" title="Assessed in local lab mode">
+                        Local lab scan
+                    </span>
+                    {% endif %}
                     {% if scan.recon_status == 'Completed' %}
                     <span class="badge badge-pass">Completed</span>
                     {% else %}
@@ -55,54 +98,141 @@
 
         <!-- Action Bar with Download Split Button -->
         <div class="report-actions-bar">
-            <a href="{{ url_for('new_assessment', target=scan.target) }}" class="btn-primary" style="padding: 8px 16px; font-size: 13px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <a href="{{ url_for('new_assessment', target=scan.target) }}" class="btn-primary"
+                style="padding: 8px 16px; font-size: 13px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
                 Reassess
             </a>
 
             {% if previous_scan %}
-            <a href="{{ url_for('compare_scans', baseline=previous_scan.scan_id, current=scan.scan_id) }}" class="btn-subtle" style="padding: 8px 14px; font-size: 13px;" title="Compare against prior scan {{ previous_scan.scan_id }}">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg>
+            <a href="{{ url_for('compare_scans', baseline=previous_scan.scan_id, current=scan.scan_id) }}"
+                class="btn-subtle" style="padding: 8px 14px; font-size: 13px;"
+                title="Compare against prior scan {{ previous_scan.scan_id }}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 3h5v5"></path>
+                    <path d="M4 20L21 3"></path>
+                    <path d="M21 16v5h-5"></path>
+                    <path d="M15 15l6 6"></path>
+                    <path d="M4 4l5 5"></path>
+                </svg>
                 Compare
             </a>
             {% endif %}
 
             <!-- Download Split Button -->
-            <div class="download-split-btn-group" id="download-group" style="position: relative; display: inline-flex; align-items: stretch;">
-                <a href="{{ url_for('export_assessment_pdf', scan_id=scan.scan_id) }}" id="btn-download-primary" class="btn-subtle download-primary-btn" style="padding: 8px 12px; font-size: 13px; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none;" title="Download PDF Report" download>
-                    <svg class="dl-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    <span class="dl-spinner" style="display: none; width: 14px; height: 14px; border: 2px solid var(--text-dim); border-top-color: var(--color-mint); border-radius: 50%; animation: spin 0.6s linear infinite;" aria-hidden="true"></span>
+            <div class="download-split-btn-group" id="download-group"
+                style="position: relative; display: inline-flex; align-items: stretch;">
+                <a href="{{ url_for('export_assessment_pdf', scan_id=scan.scan_id) }}" id="btn-download-primary"
+                    class="btn-subtle download-primary-btn"
+                    style="padding: 8px 12px; font-size: 13px; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none;"
+                    title="Download PDF Report" download>
+                    <svg class="dl-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span class="dl-spinner"
+                        style="display: none; width: 14px; height: 14px; border: 2px solid var(--text-dim); border-top-color: var(--color-mint); border-radius: 50%; animation: spin 0.6s linear infinite;"
+                        aria-hidden="true"></span>
                     <span class="dl-label" style="margin-left: 6px;">Download PDF</span>
                 </a>
-                <button type="button" id="btn-download-dropdown-toggle" class="btn-subtle download-caret-btn" aria-haspopup="true" aria-expanded="false" aria-label="Export options" style="padding: 8px 8px; font-size: 13px; border-top-left-radius: 0; border-bottom-left-radius: 0;">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                <button type="button" id="btn-download-dropdown-toggle" class="btn-subtle download-caret-btn"
+                    aria-haspopup="true" aria-expanded="false" aria-label="Export options"
+                    style="padding: 8px 8px; font-size: 13px; border-top-left-radius: 0; border-bottom-left-radius: 0;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
                 </button>
-                <div class="download-dropdown-menu" id="download-dropdown-menu" role="menu" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface-ink-900); border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 100; min-width: 180px; padding: 6px 0;">
-                    <a href="{{ url_for('export_assessment_pdf', scan_id=scan.scan_id) }}" class="download-menu-item" role="menuitem" style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;" download>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                <div class="download-dropdown-menu" id="download-dropdown-menu" role="menu"
+                    style="display: none; position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface-ink-900); border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 100; min-width: 180px; padding: 6px 0;">
+                    <a href="{{ url_for('export_assessment_pdf', scan_id=scan.scan_id) }}" class="download-menu-item"
+                        role="menuitem"
+                        style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;"
+                        download>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
                         <span>PDF Report</span>
                     </a>
-                    <a href="{{ url_for('export_assessment_json', scan_id=scan.scan_id) }}" class="download-menu-item" role="menuitem" style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;" download>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                    <a href="{{ url_for('export_assessment_json', scan_id=scan.scan_id) }}" class="download-menu-item"
+                        role="menuitem"
+                        style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;"
+                        download>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="16 18 22 12 16 6"></polyline>
+                            <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
                         <span>JSON Payload</span>
                     </a>
-                    <a href="{{ url_for('export_assessment_csv', scan_id=scan.scan_id) }}" class="download-menu-item" role="menuitem" style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;" download>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+                    <a href="{{ url_for('export_assessment_csv', scan_id=scan.scan_id) }}" class="download-menu-item"
+                        role="menuitem"
+                        style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;"
+                        download>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="8" y1="13" x2="16" y2="13"></line>
+                            <line x1="8" y1="17" x2="16" y2="17"></line>
+                        </svg>
                         <span>CSV Findings</span>
                     </a>
-                    <a href="{{ url_for('assessment_report', scan_id=scan.scan_id) }}" class="download-menu-item" role="menuitem" style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;" download>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    <a href="{{ url_for('assessment_report', scan_id=scan.scan_id) }}" class="download-menu-item"
+                        role="menuitem"
+                        style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 13px; color: var(--text-primary); text-decoration: none;"
+                        download>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path
+                                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                            </path>
+                        </svg>
                         <span>Standalone HTML</span>
                     </a>
                 </div>
             </div>
 
             <!-- Delete Trigger -->
-            <button type="button" id="btn-open-delete-modal" class="btn-subtle" style="padding: 8px 12px; font-size: 13px; color: var(--sev-critical);" title="Delete this assessment">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <button type="button" id="btn-open-delete-modal" class="btn-subtle"
+                style="padding: 8px 12px; font-size: 13px; color: var(--sev-critical);" title="Delete this assessment">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
             </button>
         </div>
     </header>
+
+    <!-- =====================================================
+         NOTICE BANNER (Status >= 400 or Subpath Scope)
+         ===================================================== -->
+    {% if error_page_notice %}
+    <aside class="notice-banner notice-banner-warning" role="alert" aria-live="polite">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            style="flex-shrink: 0;">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <div>
+            <strong>Audit Scope Notice:</strong>
+            <span>{{ error_page_notice | safe }}</span>
+        </div>
+    </aside>
+    {% endif %}
 
     <!-- =====================================================
          2. SEVERITY SUMMARY BAR
@@ -116,33 +246,39 @@
     <section class="severity-summary-card" aria-label="Finding Severity Distribution">
         <div class="sev-bar-header">
             <span style="color: var(--text-dim); font-weight: 700;">FINDING &amp; COMPLIANCE SPREAD</span>
-            <span style="color: var(--text-muted);">{{ posture_data.failed_checks }} Deficiencies &bull; {{ n_pass }} Passed Checks ({{ total_checks }} Total)</span>
+            <span style="color: var(--text-muted);">{{ posture_data.failed_checks }} Deficiencies &bull; {{ n_pass }}
+                Passed Checks ({{ total_checks }} Total)</span>
         </div>
 
         <div class="sev-progress-track">
-            {% if n_high > 0 %}<div class="sev-seg-high" style="width: {{ (n_high / total_checks) * 100 }}%;" title="High ({{ n_high }})"></div>{% endif %}
-            {% if n_med > 0 %}<div class="sev-seg-med" style="width: {{ (n_med / total_checks) * 100 }}%;" title="Medium ({{ n_med }})"></div>{% endif %}
-            {% if n_low > 0 %}<div class="sev-seg-low" style="width: {{ (n_low / total_checks) * 100 }}%;" title="Low ({{ n_low }})"></div>{% endif %}
-            {% if n_info > 0 %}<div class="sev-seg-info" style="width: {{ (n_info / total_checks) * 100 }}%;" title="Info ({{ n_info }})"></div>{% endif %}
-            <div class="sev-seg-pass" style="width: {{ (n_pass / total_checks) * 100 }}%;" title="Passed ({{ n_pass }})"></div>
+            {% if n_high > 0 %}<div class="sev-seg-high" style="width: {{ (n_high / total_checks) * 100 }}%;"
+                title="Fix now ({{ n_high }})"></div>{% endif %}
+            {% if n_med > 0 %}<div class="sev-seg-med" style="width: {{ (n_med / total_checks) * 100 }}%;"
+                title="Fix soon ({{ n_med }})"></div>{% endif %}
+            {% if n_low > 0 %}<div class="sev-seg-low" style="width: {{ (n_low / total_checks) * 100 }}%;"
+                title="Fix when you can ({{ n_low }})"></div>{% endif %}
+            {% if n_info > 0 %}<div class="sev-seg-info" style="width: {{ (n_info / total_checks) * 100 }}%;"
+                title="Good to know ({{ n_info }})"></div>{% endif %}
+            <div class="sev-seg-pass" style="width: {{ (n_pass / total_checks) * 100 }}%;"
+                title="Passed ({{ n_pass }})"></div>
         </div>
 
         <div class="sev-legend-row">
             <div class="sev-legend-chip">
                 <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--sev-high);"></span>
-                <span>High: <strong>{{ n_high }}</strong></span>
+                <span>Fix now: <strong>{{ n_high }}</strong></span>
             </div>
             <div class="sev-legend-chip">
                 <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--sev-medium);"></span>
-                <span>Medium: <strong>{{ n_med }}</strong></span>
+                <span>Fix soon: <strong>{{ n_med }}</strong></span>
             </div>
             <div class="sev-legend-chip">
                 <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--sev-low);"></span>
-                <span>Low: <strong>{{ n_low }}</strong></span>
+                <span>Fix when you can: <strong>{{ n_low }}</strong></span>
             </div>
             <div class="sev-legend-chip">
                 <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--sev-info);"></span>
-                <span>Info: <strong>{{ n_info }}</strong></span>
+                <span>Good to know: <strong>{{ n_info }}</strong></span>
             </div>
             <div class="sev-legend-chip">
                 <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--sev-pass);"></span>
@@ -152,305 +288,483 @@
     </section>
 
     <!-- =====================================================
-         3. REPORT TABS (Findings, Passed checks, Raw evidence)
+         3. SCAN REPLAY STRIP (6 STAGES WITH REAL MS TIMINGS)
          ===================================================== -->
-    <nav class="report-tabs-nav" aria-label="Report Views">
-        <button type="button" class="report-tab-btn active" data-tab="tab-findings">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            Findings
-            <span class="tab-badge">{{ findings|length }}</span>
-        </button>
-        <button type="button" class="report-tab-btn" data-tab="tab-passed">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Passed Checks
-            <span class="tab-badge">{{ passed_checks|length }}</span>
-        </button>
-        <button type="button" class="report-tab-btn" data-tab="tab-raw">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-            Raw Evidence
-        </button>
-    </nav>
-
-    <!-- TAB 1: FINDINGS PANE -->
-    <div id="tab-findings" class="report-tab-pane" style="display: block;">
-        {% if findings %}
-            {% for cat_name, cat_findings in grouped_findings.items() %}
-                {% if cat_findings %}
-                {% set outer_loop_first = loop.first %}
-                <div style="margin-bottom: var(--space-6);">
-                    <h2 style="font-size: 14px; font-family: var(--font-mono); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px;">
-                        {{ cat_name }} ({{ cat_findings|length }})
-                    </h2>
-
-                    {% for f in cat_findings %}
-                    <article class="finding-card {% if loop.first and outer_loop_first %}expanded{% endif %}" id="finding-{{ f.finding_code|lower }}" data-scan-id="{{ scan.scan_id }}">
-                        <div class="finding-card-header" role="button" tabindex="0" aria-expanded="{% if loop.first and outer_loop_first %}true{% else %}false{% endif %}">
-                            <div class="finding-card-left">
-                                <span class="finding-code">{{ f.finding_code }}</span>
-                                <span class="finding-name">{{ f.name }}</span>
-                            </div>
-                            <div class="finding-card-right">
-                                <span class="badge badge-{{ f.severity|lower }}">{{ f.severity }}</span>
-                                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-dim); transition: transform 0.2s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                            </div>
-                        </div>
-
-                        <div class="finding-card-body">
-                            <!-- Standards Chips -->
-                            <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
-                                <span class="badge" style="background: var(--surface-card); border: 1px solid var(--border-hairline); color: var(--text-muted); font-family: var(--font-mono); font-size: 11px;">
-                                    Category: {{ cat_name }}
-                                </span>
-                                {% if f.cwe %}
-                                <span class="badge" style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25); color: #60a5fa; font-family: var(--font-mono); font-size: 11px;">
-                                    {{ f.cwe }}
-                                </span>
-                                {% endif %}
-                                {% if f.owasp %}
-                                <span class="badge" style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: var(--color-mint); font-family: var(--font-mono); font-size: 11px;">
-                                    {{ f.owasp }}
-                                </span>
-                                {% endif %}
-                                <span class="badge" style="background: var(--surface-card); border: 1px solid var(--border-hairline); color: var(--color-cyan); font-family: var(--font-mono); font-size: 11px;">
-                                    Defensive Scope: Passive Audit
-                                </span>
-                            </div>
-
-                            <!-- Description / Why It Matters -->
-                            <div class="finding-section-block">
-                                <div class="finding-block-title">Why It Matters</div>
-                                <p class="finding-desc-p">{{ f.description }}</p>
-                            </div>
-
-                            <!-- Remediation Code Tabs -->
-                            <div class="finding-section-block" style="margin-bottom: 0;">
-                                <div class="finding-block-title">Web Server Remediation Snippets</div>
-                                <div class="remediation-box">
-                                    <div class="rem-tabs-header">
-                                        <div class="rem-tabs-list">
-                                            <button type="button" class="rem-tab active" data-tab-code="nginx-{{ f.finding_code }}">Nginx</button>
-                                            <button type="button" class="rem-tab" data-tab-code="apache-{{ f.finding_code }}">Apache</button>
-                                            <button type="button" class="rem-tab" data-tab-code="express-{{ f.finding_code }}">Express.js</button>
-                                        </div>
-                                        <button type="button" class="rem-copy-btn" onclick="copyRemediation(this)">Copy Snippet</button>
-                                    </div>
-                                    <pre id="nginx-{{ f.finding_code }}" class="rem-code-block">{{ f.remediation }}</pre>
-                                    <pre id="apache-{{ f.finding_code }}" class="rem-code-block" style="display: none;"># Apache HTTPD Configuration&#10;Header always set {{ f.name|replace(' Missing', '') }} "mode=block"</pre>
-                                    <pre id="express-{{ f.finding_code }}" class="rem-code-block" style="display: none;">// Node.js Express Helmet&#10;const helmet = require('helmet');&#10;app.use(helmet());</pre>
-                                </div>
-                            </div>
-                        </div>
-                    </article>
-                    {% endfor %}
+    <section class="scan-replay-strip" aria-label="Scan Execution Stages">
+        <div class="replay-strip-header">
+            <span style="font-weight: 700; color: var(--color-mint); text-transform: uppercase;">SCAN REPLAY
+                TELEMETRY</span>
+            <span>Total Duration: <strong>{{ scan.duration_ms }} ms</strong></span>
+        </div>
+        <div class="replay-stepper-row">
+            {% for st in replay_stages %}
+            <div class="replay-stage-node">
+                <div class="stage-badge-circle" aria-hidden="true">✓</div>
+                <div class="stage-node-meta">
+                    <span class="stage-name">{{ st.label }}</span>
+                    <span class="stage-time">{{ st.duration_ms }}ms</span>
                 </div>
-                {% endif %}
-            {% endfor %}
-        {% else %}
-            <div class="card" style="padding: 40px; text-align: center;">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2" style="margin-bottom: 12px;"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
-                <h3 style="color: var(--text-primary); font-size: 16px; margin-bottom: 6px;">Zero Security Deficiencies Discovered</h3>
-                <p style="color: var(--text-muted); font-size: 13px;">This target passed all 18 passive configuration checks.</p>
             </div>
-        {% endif %}
-    </div>
+            {% if not loop.last %}
+            <div class="replay-connector" aria-hidden="true"></div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </section>
 
-    <!-- TAB 2: PASSED CHECKS PANE -->
-    <div id="tab-passed" class="report-tab-pane" style="display: none;">
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px;">
-            {% for chk in passed_checks %}
-            <article class="card" style="padding: 16px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); display: flex; align-items: flex-start; gap: 12px;">
-                <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--color-mint-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--color-mint);" aria-hidden="true">
-                    ✓
+    <!-- =====================================================
+         4. HOW YOUR SCORE WAS CALCULATED (WATERFALL BREAKDOWN)
+         ===================================================== -->
+    <section class="card waterfall-card" aria-label="Score Calculation Breakdown">
+        <div class="waterfall-header">
+            <div>
+                <h2 class="waterfall-title">HOW YOUR SCORE WAS CALCULATED</h2>
+                <p class="waterfall-subtitle">Deterministic mathematical deduction waterfall from 100 base score through
+                    findings, category caps, and transport limits.</p>
+            </div>
+            <div class="waterfall-final-pill">
+                <span>Final Posture:</span>
+                <strong>{{ posture_data.score }}/100 ({{ posture_data.grade }})</strong>
+            </div>
+        </div>
+        <div class="waterfall-timeline">
+            {% for step in score_waterfall %}
+            <div class="waterfall-step-row">
+                <div class="wf-left">
+                    {% if step.step == 'base' %}
+                    <span class="wf-dot dot-base"></span>
+                    <span style="font-weight: 700; color: var(--text-primary);">Initial Baseline Score</span>
+                    {% elif step.step == 'finding' %}
+                    <span class="wf-dot dot-finding dot-{{ step.severity|lower }}"></span>
+                    <span style="font-weight: 600; color: var(--text-primary);">[{{ step.human_severity }}] {{
+                        step.title }}</span>
+                    {% elif step.step == 'cap' %}
+                    <span class="wf-dot dot-cap"></span>
+                    <span style="font-weight: 700; color: var(--color-cyan);">{{ step.title }}</span>
+                    {% elif step.step == 'http_cap' %}
+                    <span class="wf-dot dot-http-cap"></span>
+                    <span style="font-weight: 700; color: var(--sev-high);">{{ step.title }}</span>
+                    {% endif %}
                 </div>
-                <div>
-                    <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-bottom: 2px;">{{ chk.id }} &bull; {{ chk.high_level_category }}</div>
-                    <strong style="color: var(--text-primary); font-size: 13px; display: block; margin-bottom: 4px;">{{ chk.name }}</strong>
-                    <p style="color: var(--text-muted); font-size: 12px; line-height: 1.5; margin: 0;">{{ chk.how_evaluated }}</p>
+                <div class="wf-mid">
+                    <span>{{ step.note }}</span>
+                </div>
+                <div class="wf-right">
+                    {% if step.deduction > 0 %}
+                    <span class="wf-deduction-negative">-{{ step.deduction }} pts</span>
+                    {% elif step.deduction < 0 %} <span class="wf-deduction-positive">+{{ -step.deduction }} pts</span>
+                        {% else %}
+                        <span class="wf-deduction-neutral">0 pts</span>
+                        {% endif %}
+                        <span class="wf-running-score">&rarr; {{ step.running_score }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- =====================================================
+         5. FINDINGS SECTION (SORTED FIX-FIRST)
+         ===================================================== -->
+    <section class="findings-feed" id="tab-findings" aria-label="Security Findings" style="margin-bottom: var(--space-6);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 class="section-heading"
+                style="font-size: 14px; font-family: var(--font-mono); color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; margin: 0;">
+                OBSERVED DEFICIENCIES (FIX-FIRST PRIORITY)
+            </h2>
+            <span style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">{{ findings|length
+                }} findings requiring attention</span>
+        </div>
+
+        {% if findings %}
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for f in findings %}
+            <article class="finding-card rail-{{ f.severity|lower }} {% if loop.first %}expanded{% endif %}"
+                id="finding-{{ f.finding_code|lower }}" style="--item-idx: {{ loop.index0 }};">
+                <div class="finding-card-header" role="button" tabindex="0"
+                    aria-expanded="{% if loop.first %}true{% else %}false{% endif %}">
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                            <span class="badge badge-human-{{ f.severity|lower }}">{{ f.human_severity }}</span>
+                            <span class="finding-code">{{ f.finding_code }}</span>
+                            <span class="finding-name"
+                                style="font-weight: 700; color: var(--text-primary); font-size: 14px;">{{ f.name
+                                }}</span>
+                        </div>
+                        <!-- One-Line Plain Why Visible Without Expanding -->
+                        <p class="finding-collapsed-why">{{ f.plain_why }}</p>
+                    </div>
+                    <div class="finding-card-right"
+                        style="display: flex; align-items: center; gap: 10px; margin-left: 12px;">
+                        <span class="badge"
+                            style="background: var(--surface-card); border: 1px solid var(--border-hairline); color: var(--text-muted); font-size: 11px; font-family: var(--font-mono);">{{
+                            f.category }}</span>
+                        <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2"
+                            style="color: var(--text-dim); transition: transform 0.2s;">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="finding-card-body">
+                    <!-- Standards & Metadata Chips -->
+                    <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
+                        <span class="badge"
+                            style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25); color: #60a5fa; font-family: var(--font-mono); font-size: 12px;">
+                            {{ f.cwe }}
+                        </span>
+                        <span class="badge"
+                            style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: var(--color-mint); font-family: var(--font-mono); font-size: 12px;">
+                            {{ f.owasp }}
+                        </span>
+                        <span class="badge"
+                            style="background: var(--surface-card); border: 1px solid var(--border-hairline); color: var(--text-muted); font-family: var(--font-mono); font-size: 12px;">
+                            Confidence: {{ f.confidence }}
+                        </span>
+                        <span class="badge"
+                            style="background: var(--surface-card); border: 1px solid var(--border-hairline); color: var(--color-cyan); font-family: var(--font-mono); font-size: 12px;">
+                            Component: {{ f.affected_component }}
+                        </span>
+                    </div>
+
+                    <!-- Observed Evidence (Monospace font >= 12px) -->
+                    <div class="finding-section-block">
+                        <div class="finding-block-title">OBSERVED EVIDENCE</div>
+                        <pre class="evidence-mono-block">{{ f.evidence }}</pre>
+                    </div>
+
+                    <!-- Why It Matters -->
+                    <div class="finding-section-block">
+                        <div class="finding-block-title">WHY IT MATTERS</div>
+                        <p class="finding-desc-p">{{ f.plain_why }}</p>
+                    </div>
+
+                    <!-- How To Fix -->
+                    <div class="finding-section-block">
+                        <div class="finding-block-title">HOW TO FIX</div>
+                        <p class="finding-desc-p" style="color: var(--color-mint); font-weight: 500;">{{ f.plain_fix }}
+                        </p>
+                    </div>
+
+                    <!-- Remediation Code Tabs -->
+                    <div class="finding-section-block" style="margin-bottom: 0;">
+                        <div class="finding-block-title">WEB SERVER REMEDIATION SNIPPETS</div>
+                        <div class="remediation-box">
+                            <div class="rem-tabs-header">
+                                <div class="rem-tabs-list">
+                                    <button type="button" class="rem-tab active"
+                                        data-tab-code="nginx-{{ f.finding_code }}">Nginx</button>
+                                    <button type="button" class="rem-tab"
+                                        data-tab-code="apache-{{ f.finding_code }}">Apache</button>
+                                    <button type="button" class="rem-tab"
+                                        data-tab-code="express-{{ f.finding_code }}">Express.js</button>
+                                </div>
+                                <button type="button" class="rem-copy-btn" onclick="copyRemediation(this)">Copy
+                                    Snippet</button>
+                            </div>
+                            <pre id="nginx-{{ f.finding_code }}"
+                                class="rem-code-block">{{ f.remediation_snippets.nginx }}</pre>
+                            <pre id="apache-{{ f.finding_code }}" class="rem-code-block"
+                                style="display: none;">{{ f.remediation_snippets.apache }}</pre>
+                            <pre id="express-{{ f.finding_code }}" class="rem-code-block"
+                                style="display: none;">{{ f.remediation_snippets.express }}</pre>
+                        </div>
+                    </div>
                 </div>
             </article>
             {% endfor %}
         </div>
-    </div>
-
-    <!-- TAB 3: RAW EVIDENCE PANE -->
-    <div id="tab-raw" class="report-tab-pane" style="display: none;">
-        <div class="card" style="padding: 24px;">
-            <h3 style="font-size: 14px; font-family: var(--font-mono); color: var(--text-primary); margin-bottom: 12px;">Diagnostic Telemetry &amp; Response Headers</h3>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
-                <div class="finding-meta-item"><span>FINAL URL</span><strong>{{ scan.target }}</strong></div>
-                <div class="finding-meta-item"><span>HTTP STATUS</span><strong>200 OK</strong></div>
-                <div class="finding-meta-item"><span>RESPONSE TIME</span><strong>{{ scan.duration_ms }} ms</strong></div>
-            </div>
-
-            <div style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 6px;">CAPTURED RESPONSE HEADERS (MONOSPACE)</div>
-            <pre class="rem-code-block" style="border: 1px solid var(--border-hairline); border-radius: var(--radius-xs); padding: 16px; font-size: 12px; color: var(--color-mint);">
-HTTP/1.1 200 OK
-Date: {{ scan.started_at }}
-Server: nginx/1.24.0
-Content-Type: text/html; charset=UTF-8
-Connection: keep-alive
-X-Content-Type-Options: nosniff
-Referrer-Policy: strict-origin-when-cross-origin
-Strict-Transport-Security: max-age=31536000; includeSubDomains
-Content-Security-Policy: default-src 'self'; script-src 'self'
-</pre>
+        {% else %}
+        <div class="card" style="padding: 40px; text-align: center;">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"
+                style="margin-bottom: 12px;">
+                <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"></path>
+                <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+            <h3 style="color: var(--text-primary); font-size: 16px; margin-bottom: 6px;">Zero Security Deficiencies
+                Discovered</h3>
+            <p style="color: var(--text-muted); font-size: 13px;">This target passed all 18 passive configuration
+                checks.</p>
         </div>
-    </div>
+        {% endif %}
+    </section>
+
+    <!-- =====================================================
+         6. WHAT PASSED: 18-TILE CHECK VERIFICATION GRID
+         ===================================================== -->
+    <section class="card passed-grid-card" id="tab-passed" aria-label="Security Check Compliance">
+        <div
+            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+                <h2 class="section-heading"
+                    style="font-size: 14px; font-family: var(--font-mono); color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 4px 0;">
+                    SECURITY CHECK VERIFICATION GRID
+                </h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
+                    <strong>{{ model.counts.passed }} passed, {{ model.counts.not_evaluated }} not evaluated, {{ model.counts.to_fix }} to fix</strong>.
+                </p>
+            </div>
+        </div>
+
+        <div class="checks-18-grid">
+            {% for chk in passed_checks %}
+            <div class="check-grid-tile tile-pass" title="{{ chk.name }}: {{ chk.pass_label or chk.name }}">
+                <div class="tile-status-icon">✓</div>
+                <div class="tile-meta">
+                    <span class="tile-cid">{{ chk.id }} &bull; {{ chk.category }}</span>
+                    <strong class="tile-name">{{ chk.pass_label or chk.name }}</strong>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for chk in model.not_evaluated_checks %}
+            <div class="check-grid-tile tile-na" title="{{ chk.name }}: {{ chk.reason }}">
+                <div class="tile-status-icon">—</div>
+                <div class="tile-meta">
+                    <span class="tile-cid">{{ chk.id }} (Not evaluated) &bull; {{ chk.category }}</span>
+                    <strong class="tile-name">{{ chk.name }}</strong>
+                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px;">{{ chk.reason }}</span>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for chk in na_checks %}
+            <div class="check-grid-tile tile-na" title="{{ chk.name }}: Not applicable for unencrypted HTTP transport">
+                <div class="tile-status-icon">—</div>
+                <div class="tile-meta">
+                    <span class="tile-cid">{{ chk.id }} (N/A) &bull; {{ chk.category }}</span>
+                    <strong class="tile-name">{{ chk.name }}</strong>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for f in findings %}
+            <div class="check-grid-tile tile-finding tile-sev-{{ f.severity|lower }}"
+                title="{{ f.name }}: {{ f.human_severity }}">
+                <div class="tile-status-icon">!</div>
+                <div class="tile-meta">
+                    <span class="tile-cid">{{ f.finding_code }} ({{ f.human_severity }})</span>
+                    <strong class="tile-name">{{ f.name }}</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- =====================================================
+         7. TARGET RECONNAISSANCE FACTS CARD
+         ===================================================== -->
+    <section class="card target-facts-card" id="tab-raw" aria-label="Target Telemetry Facts">
+        <h2 class="section-heading"
+            style="font-size: 14px; font-family: var(--font-mono); color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px 0;">
+            TARGET RECONNAISSANCE FACTS
+        </h2>
+        <div class="facts-grid">
+            <div class="fact-item">
+                <span class="fact-label">Resolved IP Address</span>
+                <strong class="fact-value-mono">{{ scan.ip_address or "Unavailable" }}</strong>
+            </div>
+            <div class="fact-item">
+                <span class="fact-label">Final Destination URL</span>
+                <strong class="fact-value-mono">{{ scan.final_url or scan.target }}</strong>
+            </div>
+            <div class="fact-item">
+                <span class="fact-label">HTTP Status Code</span>
+                <strong class="fact-value">{{ scan.http_status or 200 }} OK</strong>
+            </div>
+            <div class="fact-item">
+                <span class="fact-label">Redirect Count</span>
+                <strong class="fact-value">{{ scan.redirect_count or 0 }} redirects followed</strong>
+            </div>
+            <div class="fact-item">
+                <span class="fact-label">Endpoint Page Title</span>
+                <strong class="fact-value">{{ scan.page_title or "Unavailable" }}</strong>
+            </div>
+            <div class="fact-item">
+                <span class="fact-label">Web Server Banner</span>
+                <strong class="fact-value-mono">{{ scan.server or "Not Disclosed" }}</strong>
+            </div>
+            <div class="fact-item">
+                <span class="fact-label">Response Content-Type</span>
+                <strong class="fact-value-mono">{{ scan.content_type or "text/html" }}</strong>
+            </div>
+            <div class="fact-item">
+                <span class="fact-label">Assessment Duration</span>
+                <strong class="fact-value">{{ scan.duration_ms }} ms</strong>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================
+         8. NEXT STEPS ACTION BAR
+         ===================================================== -->
+    <section class="card next-steps-bar" aria-label="Next Actions">
+        <div class="next-steps-left">
+            <strong>Next Steps:</strong>
+            <span>Re-evaluate posture after applying web server configuration snippets, or compare with previous
+                snapshots.</span>
+        </div>
+        <div class="next-steps-buttons">
+            <a href="{{ url_for('new_assessment', target=scan.target) }}" class="btn-primary"
+                style="padding: 8px 16px; font-size: 13px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                Reassess Target
+            </a>
+            {% if previous_scan %}
+            <a href="{{ url_for('compare_scans', baseline=previous_scan.scan_id, current=scan.scan_id) }}"
+                class="btn-subtle" style="padding: 8px 14px; font-size: 13px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 3h5v5"></path>
+                    <path d="M4 20L21 3"></path>
+                    <path d="M21 16v5h-5"></path>
+                    <path d="M15 15l6 6"></path>
+                    <path d="M4 4l5 5"></path>
+                </svg>
+                Compare with Previous
+            </a>
+            {% endif %}
+            <a href="{{ url_for('export_assessment_pdf', scan_id=scan.scan_id) }}" class="btn-subtle"
+                style="padding: 8px 14px; font-size: 13px;" download>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download PDF Report
+            </a>
+        </div>
+    </section>
 
 </div>
 
-<!-- Delete Confirmation Modal Dialog -->
-<div id="delete-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 999; align-items: center; justify-content: center;">
-    <div class="modal-card" style="background: var(--surface-card); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); max-width: 420px; width: 90%; padding: 24px; box-shadow: var(--shadow-lg);">
-        <h3 style="font-size: 18px; color: var(--text-primary); margin-bottom: 8px;">Delete Assessment Record</h3>
-        <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px;">
-            Are you sure you want to permanently delete assessment <strong>{{ scan.scan_id }}</strong>? This action will remove all recorded findings from your history and cannot be undone.
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" id="delete-modal-backdrop"
+    style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;">
+    <div class="modal-card"
+        style="background: var(--surface-card); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); padding: 24px; max-width: 420px; width: 90%; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+        <h3 style="color: var(--text-primary); font-size: 16px; margin-bottom: 8px;">Delete Assessment?</h3>
+        <p style="color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-bottom: 20px;">
+            Are you sure you want to delete assessment <strong>{{ scan.scan_id }}</strong>? This action permanently
+            removes all telemetry and findings.
         </p>
         <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" id="btn-cancel-delete" class="btn-subtle">Cancel</button>
-            <form method="POST" action="{{ url_for('delete_assessment_route', scan_id=scan.scan_id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn-primary" style="background: var(--sev-critical); border-color: var(--sev-critical); color: #ffffff;">Confirm Delete</button>
+            <button type="button" class="btn-subtle" id="btn-cancel-delete"
+                style="padding: 8px 14px; font-size: 13px;">Cancel</button>
+            <form action="{{ url_for('delete_assessment_route', scan_id=scan.scan_id) }}" method="POST"
+                style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                <button type="submit" class="btn-primary"
+                    style="background: var(--sev-critical); border-color: var(--sev-critical); padding: 8px 16px; font-size: 13px;">Confirm
+                    Delete</button>
             </form>
         </div>
     </div>
 </div>
-{% endblock %}
 
-{% block scripts %}
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    // 1. Report Tabs Switching
-    var tabBtns = document.querySelectorAll('.report-tab-btn');
-    var tabPanes = document.querySelectorAll('.report-tab-pane');
-
-    tabBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var targetId = this.getAttribute('data-tab');
-            tabBtns.forEach(function (b) { b.classList.remove('active'); });
-            tabPanes.forEach(function (p) { p.style.display = 'none'; });
-
-            this.classList.add('active');
-            var pane = document.getElementById(targetId);
-            if (pane) pane.style.display = 'block';
-        });
-    });
-
-    // 2. Expand/Collapse Finding Cards
-    var headers = document.querySelectorAll('.finding-card-header');
-    headers.forEach(function (header) {
-        header.addEventListener('click', function () {
-            var card = this.closest('.finding-card');
-            var isExpanded = card.classList.contains('expanded');
-            card.classList.toggle('expanded');
-            this.setAttribute('aria-expanded', !isExpanded);
-        });
-    });
-
-    // 3. Remediation Sub-Tabs (Nginx / Apache / Express)
-    var remTabs = document.querySelectorAll('.rem-tab');
-    remTabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-            var wrap = this.closest('.remediation-box');
-            var targetPreId = this.getAttribute('data-tab-code');
-            wrap.querySelectorAll('.rem-tab').forEach(function (t) { t.classList.remove('active'); });
-            wrap.querySelectorAll('.rem-code-block').forEach(function (b) { b.style.display = 'none'; });
-
-            this.classList.add('active');
-            var targetPre = document.getElementById(targetPreId);
-            if (targetPre) targetPre.style.display = 'block';
-        });
-    });
-
-    // 4. Delete Modal
-    var openBtn = document.getElementById('btn-open-delete-modal');
-    var cancelBtn = document.getElementById('btn-cancel-delete');
-    var modal = document.getElementById('delete-modal');
-
-    if (openBtn && modal) {
-        openBtn.addEventListener('click', function () {
-            modal.style.display = 'flex';
-        });
-    }
-    // 5. Download Split Button & Dropdown Interactions
-    var dlToggle = document.getElementById('btn-download-dropdown-toggle');
-    var dlMenu = document.getElementById('download-dropdown-menu');
-    var dlPrimary = document.getElementById('btn-download-primary');
-    var dlGroup = document.getElementById('download-group');
-
-    function toggleDownloadMenu(show) {
-        if (!dlMenu || !dlToggle) return;
-        var willOpen = (show !== undefined) ? show : (dlMenu.style.display !== 'block');
-        dlMenu.style.display = willOpen ? 'block' : 'none';
-        dlToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    }
-
-    if (dlToggle && dlMenu) {
-        dlToggle.addEventListener('click', function (e) {
-            e.stopPropagation();
-            toggleDownloadMenu();
+    (function () {
+        // 1. Accordion Toggle for Findings
+        document.querySelectorAll('.finding-card-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const card = header.closest('.finding-card');
+                const isExpanded = card.classList.contains('expanded');
+                card.classList.toggle('expanded', !isExpanded);
+                header.setAttribute('aria-expanded', !isExpanded);
+            });
+            header.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    header.click();
+                }
+            });
         });
 
-        document.addEventListener('click', function (e) {
-            if (dlGroup && !dlGroup.contains(e.target)) {
-                toggleDownloadMenu(false);
-            }
+        // 2. Remediation Code Tab Switching
+        document.querySelectorAll('.rem-tab').forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const parentBox = tab.closest('.remediation-box');
+                const tabCode = tab.getAttribute('data-tab-code');
+                parentBox.querySelectorAll('.rem-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                parentBox.querySelectorAll('.rem-code-block').forEach(b => {
+                    b.style.display = (b.id === tabCode) ? 'block' : 'none';
+                });
+            });
         });
 
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && dlMenu.style.display === 'block') {
-                toggleDownloadMenu(false);
-                dlToggle.focus();
-            }
-        });
-    }
-
-    // Download Spinner and Toast
-    function triggerDownloadFeedback(btn) {
-        if (!dlPrimary) return;
-        var spinner = dlPrimary.querySelector('.dl-spinner');
-        var icon = dlPrimary.querySelector('.dl-icon');
-        if (spinner && icon) {
-            spinner.style.display = 'inline-block';
-            icon.style.display = 'none';
-            setTimeout(function () {
-                spinner.style.display = 'none';
-                icon.style.display = 'inline-block';
-            }, 2500);
+        // 3. Download Dropdown Toggle
+        const dlToggle = document.getElementById('btn-download-dropdown-toggle');
+        const dlMenu = document.getElementById('download-dropdown-menu');
+        if (dlToggle && dlMenu) {
+            dlToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = dlMenu.style.display === 'block';
+                dlMenu.style.display = isOpen ? 'none' : 'block';
+                dlToggle.setAttribute('aria-expanded', !isOpen);
+            });
+            document.addEventListener('click', () => {
+                dlMenu.style.display = 'none';
+                dlToggle.setAttribute('aria-expanded', 'false');
+            });
         }
-        toggleDownloadMenu(false);
-    }
 
-    if (dlPrimary) {
-        dlPrimary.addEventListener('click', function () {
-            triggerDownloadFeedback(this);
-        });
-    }
+        // 4. Delete Modal Toggle
+        const openDeleteBtn = document.getElementById('btn-open-delete-modal');
+        const cancelDeleteBtn = document.getElementById('btn-cancel-delete');
+        const deleteBackdrop = document.getElementById('delete-modal-backdrop');
+        if (openDeleteBtn && deleteBackdrop) {
+            openDeleteBtn.addEventListener('click', () => {
+                deleteBackdrop.style.display = 'flex';
+            });
+        }
+        if (cancelDeleteBtn && deleteBackdrop) {
+            cancelDeleteBtn.addEventListener('click', () => {
+                deleteBackdrop.style.display = 'none';
+            });
+        }
 
-    var menuItems = document.querySelectorAll('.download-menu-item');
-    menuItems.forEach(function (item) {
-        item.addEventListener('click', function () {
-            triggerDownloadFeedback(this);
-        });
-    });
-});
+        // 5. Honest Count-Up for Posture Ring (reduced-motion safe)
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const ringScoreEl = document.querySelector('.posture-ring-grade');
+        const targetScore = parseInt("{{ posture_data.score }}", 10) || 0;
+        if (!prefersReducedMotion && ringScoreEl) {
+            // If animated, smoothly count up once
+            let start = 0;
+            const duration = 650;
+            const startTime = performance.now();
+            function stepRing(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(1, elapsed / duration);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                const current = Math.round(ease * targetScore);
+                if (progress < 1) {
+                    requestAnimationFrame(stepRing);
+                }
+            }
+            requestAnimationFrame(stepRing);
+        }
+    })();
 
-function copyRemediation(btn) {
-    var wrap = btn.closest('.remediation-box');
-    var activePre = wrap.querySelector('.rem-code-block[style*="block"]') || wrap.querySelector('.rem-code-block:not([style*="none"])');
-    if (activePre) {
-        navigator.clipboard.writeText(activePre.textContent).then(function () {
-            var orig = btn.textContent;
-            btn.textContent = 'Copied!';
-            btn.style.borderColor = 'var(--color-mint)';
-            btn.style.color = 'var(--color-mint)';
-            setTimeout(function () {
-                btn.textContent = orig;
-                btn.style.borderColor = '';
-                btn.style.color = '';
-            }, 1800);
-        });
+    function copyRemediation(btn) {
+        const box = btn.closest('.remediation-box');
+        const activeBlock = box.querySelector('.rem-code-block[style*="display: block"]') || box.querySelector('.rem-code-block:not([style*="display: none"])');
+        if (activeBlock) {
+            navigator.clipboard.writeText(activeBlock.innerText).then(() => {
+                const orig = btn.innerText;
+                btn.innerText = 'Copied!';
+                btn.style.color = 'var(--color-mint)';
+                setTimeout(() => {
+                    btn.innerText = orig;
+                    btn.style.color = '';
+                }, 2000);
+            });
+        }
     }
-}
 </script>
 {% endblock %}

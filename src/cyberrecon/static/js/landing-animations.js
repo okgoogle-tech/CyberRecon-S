@@ -74,15 +74,19 @@
             shotInnerAnimated = true;
             shotWindow.classList.add('shot-revealed');
 
+            var scoreEl = document.getElementById('mini-stat-score');
+            var targetScore = scoreEl ? (parseInt(scoreEl.getAttribute('data-target-score') || scoreEl.textContent, 10) || 92) : 92;
+            var ringOffset = Math.round(282.743 * (1 - targetScore / 100));
+
             // Animate posture ring fill
             var ringFill = document.getElementById('mini-ring-fill');
             if (ringFill) {
                 ringFill.style.transition = 'stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)';
-                ringFill.style.strokeDashoffset = '42'; // 85% score
+                ringFill.style.strokeDashoffset = String(ringOffset);
             }
 
             // Animate counters
-            animateCounter(document.getElementById('mini-stat-score'), 85, 1000, '/100');
+            animateCounter(scoreEl, targetScore, 1000, '/100');
             animateCounter(document.getElementById('mini-stat-assessments'), 14, 800);
             animateCounter(document.getElementById('mini-stat-findings'), 3, 700);
             animateCounter(document.getElementById('mini-stat-targets'), 4, 700);
@@ -94,10 +98,10 @@
             var vh = window.innerHeight || 800;
             var docHeight = document.documentElement.scrollHeight - vh;
 
-            // A. Fixed Mint Scroll Progress Bar
+            // A. Fixed Mint Scroll Progress Bar (Hardware composited scaleX)
             if (progressBar && docHeight > 0) {
                 var progress = (scrollY / docHeight) * 100;
-                progressBar.style.width = Math.min(100, Math.max(0, progress)) + '%';
+                progressBar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, progress / 100)) + ')';
             }
 
             // B. Header Sticky State
@@ -201,8 +205,8 @@
                     }
                 });
             }, {
-                threshold: 0.12,
-                rootMargin: '0px 0px -40px 0px'
+                threshold: 0.05,
+                rootMargin: '0px 0px 50px 0px'
             });
 
             document.querySelectorAll('.reveal-on-scroll').forEach(function (el) {
@@ -246,12 +250,28 @@
             errorMsg.style.display = 'none';
         }
 
+        var prefixChip = document.getElementById('hero-prefix-chip');
+        function updatePrefixChip() {
+            if (!targetInput || !prefixChip) return;
+            var val = targetInput.value.trim();
+            // Show small https:// prefix chip when the user types a bare domain
+            if (val.length > 0 && !/^https?:\/\//i.test(val)) {
+                prefixChip.classList.add('visible');
+            } else {
+                prefixChip.classList.remove('visible');
+            }
+        }
+
         if (targetInput) {
             targetInput.addEventListener('input', function () {
                 hasInteracted = true;
+                updatePrefixChip();
                 var err = validateInput(this.value);
                 if (err) showError(err); else hideError();
             });
+
+            targetInput.addEventListener('change', updatePrefixChip);
+            updatePrefixChip();
 
             targetInput.addEventListener('blur', function () {
                 if (hasInteracted && this.value) {
@@ -278,6 +298,14 @@
             scrollBtn.addEventListener('click', function () {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 setTimeout(function () { targetInput.focus(); }, 400);
+            });
+        }
+
+        var previewLink = document.getElementById('hero-preview-link') || document.getElementById('hero-sample-link');
+        if (previewLink && shotWrap) {
+            previewLink.addEventListener('click', function (e) {
+                e.preventDefault();
+                shotWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
             });
         }
     });

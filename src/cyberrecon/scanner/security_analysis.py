@@ -167,17 +167,28 @@ def check_hsts(recon):
     )
 
     if hsts:
-
-        if "max-age=0" not in hsts.lower():
-            return None
-
-        evidence = (
-            "Strict-Transport-Security is "
-            f"present but disables HSTS: {hsts}"
-        )
-
+        import re
+        match = re.search(r"max-age\s*=\s*(\d+)", hsts.lower())
+        if match:
+            max_age_val = int(match.group(1))
+            if max_age_val >= 15768000:
+                return None
+            elif max_age_val == 0:
+                evidence = (
+                    "Strict-Transport-Security is "
+                    f"present but disables HSTS: {hsts}"
+                )
+            else:
+                evidence = (
+                    f"Strict-Transport-Security max-age is too short ({max_age_val}s); "
+                    f"minimum recommended duration is 15,768,000s (6 months). Header: {hsts}"
+                )
+        else:
+            evidence = (
+                "Strict-Transport-Security is present but missing max-age: "
+                f"{hsts}"
+            )
     else:
-
         evidence = (
             "Strict-Transport-Security "
             "was not present in the response."

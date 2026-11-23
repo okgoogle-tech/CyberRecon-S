@@ -23,7 +23,7 @@
       "name": "What counts as strictly passive evaluation?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Passive reconnaissance does not probe for software vulnerabilities, inject malicious payloads, brute-force credentials, fuzz URI paths, or stress server infrastructure. It observes public responses and configurations returned in standard HTTP/HTTPS handshakes."
+        "text": "CyberRecon sends a small number of ordinary requests and does not attempt intrusive actions, probing for vulnerabilities, injecting malicious payloads, or stressing server infrastructure. It observes public responses and configurations returned in standard HTTP/HTTPS handshakes."
       }
     },
     {
@@ -84,7 +84,7 @@
                         <strong>CyberRecon</strong> is a passive security reconnaissance and defensive configuration scanner built specifically for authorized HTTP and HTTPS targets. It eliminates the blind spots between complex cloud deployments, reverse proxies, and browser security policies by inspecting real-world web response characteristics without generating hostile traffic.
                     </p>
                     <p>
-                        Designed for security engineers, system administrators, and developers, CyberRecon evaluates TLS certificates, HTTP response headers, cookie flags, and cross-origin boundaries. By observing standard protocol handshakes rather than injecting attack vectors, the platform guarantees zero system downtime and zero service interference.
+                        Designed for security engineers, system administrators, and developers, CyberRecon evaluates TLS certificates, HTTP response headers, cookie flags, and cross-origin boundaries. CyberRecon sends a small number of ordinary requests and does not attempt intrusive actions, guaranteeing zero system downtime and zero service interference.
                     </p>
                 </div>
             </section>
@@ -147,18 +147,20 @@
                         <input type="text" id="catalog-search" class="catalog-search-input" placeholder="Search checks by ID, name, CWE, or keyword..." autocomplete="off">
                     </div>
 
-                    <!-- Category Filter Pills (Derived from registry) -->
+                    <!-- Category Filter Pills (Derived from registry across 6 canonical categories) -->
                     <div class="filter-pills-row" id="category-filters">
                         <button type="button" class="filter-pill active" data-category="all">All (18)</button>
                         <button type="button" class="filter-pill" data-category="Transport Security">Transport Security ({{ category_counts['Transport Security'] }})</button>
-                        <button type="button" class="filter-pill" data-category="Browser & Headers">Browser &amp; Headers ({{ category_counts['Browser & Headers'] }})</button>
+                        <button type="button" class="filter-pill" data-category="Browser Security">Browser Security ({{ category_counts['Browser Security'] }})</button>
+                        <button type="button" class="filter-pill" data-category="Privacy and Browser Security">Privacy and Browser Security ({{ category_counts['Privacy and Browser Security'] }})</button>
                         <button type="button" class="filter-pill" data-category="Cross-Origin Security">Cross-Origin Security ({{ category_counts['Cross-Origin Security'] }})</button>
-                        <button type="button" class="filter-pill" data-category="Session & Disclosure">Session &amp; Disclosure ({{ category_counts['Session & Disclosure'] }})</button>
+                        <button type="button" class="filter-pill" data-category="Information Disclosure">Information Disclosure ({{ category_counts['Information Disclosure'] }})</button>
+                        <button type="button" class="filter-pill" data-category="Session Security">Session Security ({{ category_counts['Session Security'] }})</button>
                     </div>
 
                     <!-- Severity Filter Pills (Only severities emitted by checks: High, Medium, Low, Info) -->
                     <div class="filter-pills-row" id="severity-filters">
-                        <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-right: 4px;">Severity:</span>
+                        <span style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); margin-right: 4px;">Severity:</span>
                         <button type="button" class="filter-pill active" data-severity="all">All</button>
                         <button type="button" class="filter-pill" data-severity="High">High (1)</button>
                         <button type="button" class="filter-pill" data-severity="Medium">Medium (4)</button>
@@ -327,7 +329,7 @@
                                 </svg>
                                 <div class="posture-ring-center">
                                     <span class="posture-ring-grade" id="sim-grade">A</span>
-                                    <span class="posture-ring-score tabular" id="sim-score">100<span style="font-size: 10px; opacity: 0.6;">/100</span></span>
+                                    <span class="posture-ring-score tabular" id="sim-score">100<span style="font-size: 12px; opacity: 0.6;">/100</span></span>
                                 </div>
                             </div>
                             <div style="font-size: 12px; font-weight: 600; color: var(--color-mint); margin-top: 6px;" id="sim-label">Optimal Posture</div>
@@ -415,6 +417,22 @@
                         <span class="ssrf-chip">::1/128 (IPv6 Loopback)</span>
                         <span class="ssrf-chip">fc00::/7 (IPv6 ULA)</span>
                     </div>
+
+                    <!-- Local Lab Mode Guide -->
+                    <div style="margin-top: 20px; padding: 16px; background: rgba(14, 165, 233, 0.06); border: 1px solid rgba(14, 165, 233, 0.25); border-radius: 8px;">
+                        <h4 style="font-size: 13.5px; font-weight: 700; color: #38bdf8; margin: 0 0 6px 0;">
+                            Local Lab Mode (Development Only)
+                        </h4>
+                        <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 10px;">
+                            For developers assessing local services on loopback (<code>http://localhost:3000</code>) or private development hosts, CyberRecon supports an opt-in Local Lab Mode. Lab mode is strictly restricted to development machines and is permanently disabled on hosted/production deployments.
+                        </p>
+                        <div style="background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-hairline); border-radius: 6px; padding: 10px 14px; font-family: var(--font-mono); font-size: 12px; color: var(--color-mint);">
+                            <div># Enable Local Lab mode in PowerShell:</div>
+                            <div style="color: var(--text-primary); margin-top: 4px;">$env:CYBERRECON_LAB_MODE = "1"</div>
+                            <div style="color: var(--text-primary);">$env:CYBERRECON_LAB_ALLOWLIST = "192.168.1.0/24, test.local:8080"</div>
+                            <div style="color: var(--text-primary);">python run.py</div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -447,7 +465,7 @@
                             </svg>
                         </button>
                         <div class="faq-answer-pane">
-                            Passive reconnaissance does not probe for software vulnerabilities, inject malicious payloads, brute-force credentials, fuzz URI paths, or stress server infrastructure. It observes public responses and configurations returned in standard HTTP/HTTPS handshakes.
+                            CyberRecon sends a small number of ordinary requests and does not attempt intrusive actions, probing for vulnerabilities, injecting malicious payloads, or stressing server infrastructure. It observes public responses and configurations returned in standard HTTP/HTTPS handshakes.
                         </div>
                     </div>
 
@@ -670,7 +688,7 @@ document.addEventListener('DOMContentLoaded', function () {
         else if (score >= 70) { grade = 'C'; label = 'Fair Posture'; color = 'var(--sev-medium)'; }
         else if (score >= 60) { grade = 'D'; label = 'Elevated Risk'; color = 'var(--sev-high)'; }
 
-        simScore.innerHTML = score + '<span style="font-size: 10px; opacity: 0.6;">/100</span>';
+        simScore.innerHTML = score + '<span style="font-size: 12px; opacity: 0.6;">/100</span>';
         simGrade.textContent = grade;
         simLabel.textContent = label;
         simLabel.style.color = color;

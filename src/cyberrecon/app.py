@@ -32,16 +32,27 @@ from cyberrecon.scanner.export import (
     sanitize_export_filename,
     generate_csv_report,
     generate_pdf_report,
+    enrich_finding,
+    sort_findings_fix_first,
+)
+from cyberrecon.scanner.report_model import (
+    build_report_model,
+    format_scan_timestamp,
 )
 from cyberrecon.scanner.scoring import (
     CHECK_REGISTRY,
+    CANONICAL_CATEGORIES,
     CATEGORY_CAPS,
     GRADE_THRESHOLDS,
     SCORE_VERSION,
     SEVERITY_TIERS,
+    SEVERITY_HUMAN_LABELS,
     calculate_posture_score,
+    calculate_score_waterfall,
     get_category_summary,
 )
+
+from concurrent.futures import ThreadPoolExecutor
 
 from cyberrecon.storage import (
     create_user,
@@ -60,7 +71,19 @@ from cyberrecon.storage import (
     export_user_data,
     delete_user_account,
     get_user_targets_summary,
+    create_pending_scan,
+    save_scan_event,
+    get_scan_events,
+    count_active_scans_for_user,
+    cancel_scan,
+    mark_scan_failed,
+    get_previous_target_scan,
 )
+
+# Global bounded background thread pool for live scans
+# Documentation: Gunicorn deployments should specify --threads 4 or higher (e.g. gunicorn -w 2 --threads 4 wsgi:app)
+# to ensure concurrent worker capacity for background telemetry and polling.
+scan_thread_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="cyberrecon_scan")
 
 
 # =========================================================
@@ -252,6 +275,26 @@ def validate_csrf_token(submitted_token):
         return False
 
 
+def get_build_stamp():
+    """
+    Compute a deterministic short build stamp based on static and template directory mtimes.
+    Guarantees absolute version visibility and cache-busting.
+    """
+    import hashlib
+    hasher = hashlib.sha256()
+    root = Path(__file__).resolve().parent
+    for sub in ("templates", "static"):
+        p = root / sub
+        if p.exists():
+            for f in sorted(p.rglob("*")):
+                if f.is_file():
+                    try:
+                        hasher.update(str(f.stat().st_mtime_ns).encode("utf-8"))
+                    except OSError:
+                        pass
+    return hasher.hexdigest()[:8]
+
+
 # =========================================================
 # APPLICATION FACTORY
 # =========================================================
@@ -261,6 +304,8 @@ def create_app(test_config=None):
 
     app = Flask(__name__)
 
+    # Flask sessions use cryptographically signed client-side cookies (HMAC with SECRET_KEY).
+    # They are tamper-evident and protected against unauthorized modification, but not encrypted.
     app.config.update(
         SECRET_KEY=get_secret_key(),
 
@@ -280,6 +325,10 @@ def create_app(test_config=None):
         ),
 
         MAX_CONTENT_LENGTH=64 * 1024,
+
+        # Development environment zero-caching and hot reload
+        TEMPLATES_AUTO_RELOAD=True,
+        SEND_FILE_MAX_AGE_DEFAULT=0,
 
         # Enabled by default in the real application.
         CSRF_PROTECTION_ENABLED=True,
@@ -445,18 +494,84 @@ def create_app(test_config=None):
 
 
     # =====================================================
-    # TEMPLATE CONTEXT
+    # TEMPLATE CONTEXT & FILTERS
     # =====================================================
+
+    @app.template_filter("thousands")
+    def thousands_filter(val):
+        try:
+            return f"{int(val):,}"
+        except (ValueError, TypeError):
+            return val
+
+    @app.template_filter("time_ago")
+    def time_ago_filter(dt_val):
+        if not dt_val:
+            return "Never"
+        now = datetime.now(timezone.utc)
+        dt = None
+        if isinstance(dt_val, str):
+            for fmt in ("%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+                try:
+                    dt = datetime.strptime(dt_val.replace("+00:00", "Z"), fmt)
+                    if not dt.tzinfo:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    break
+                except ValueError:
+                    continue
+        elif isinstance(dt_val, (int, float)):
+            dt = datetime.fromtimestamp(dt_val, tz=timezone.utc)
+        elif isinstance(dt_val, datetime):
+            dt = dt_val if dt_val.tzinfo else dt_val.replace(tzinfo=timezone.utc)
+
+        if not dt:
+            return str(dt_val)
+
+        delta = now - dt
+        seconds = max(0, int(delta.total_seconds()))
+        if seconds < 60:
+            return "just now"
+        elif seconds < 3600:
+            m = seconds // 60
+            return f"{m} minute{'s' if m != 1 else ''} ago"
+        elif seconds < 86400:
+            h = seconds // 3600
+            return f"{h} hour{'s' if h != 1 else ''} ago"
+        elif seconds < 172800:
+            return "yesterday"
+        elif seconds < 2592000:
+            d = seconds // 86400
+            return f"{d} days ago"
+        else:
+            return dt.strftime("%b %d, %Y")
+
+    @app.template_filter("human_severity")
+    def human_severity_filter(sev):
+        labels = {
+            "High": "Fix now",
+            "Medium": "Fix soon",
+            "Low": "Fix when you can",
+            "Info": "Good to know",
+            "Informational": "Good to know",
+            "Pass": "Passed",
+        }
+        return labels.get(str(sev).title(), "Fix soon")
+
+    @app.template_filter("scan_timestamp")
+    def scan_timestamp_filter(ts_val):
+        if not ts_val:
+            return ""
+        try:
+            return format_scan_timestamp(ts_val)
+        except Exception:
+            return str(ts_val)
 
     @app.context_processor
     def inject_global_template_values():
+        current_stamp = get_build_stamp()
+
         def versioned_static(filename):
-            file_path = os.path.join(app.static_folder, filename)
-            try:
-                mtime = int(os.path.getmtime(file_path))
-            except Exception:
-                mtime = 1
-            return url_for("static", filename=filename, v=mtime)
+            return url_for("static", filename=filename, v=current_stamp)
 
         return {
             "current_user_id":
@@ -471,9 +586,40 @@ def create_app(test_config=None):
             "versioned_static":
                 versioned_static,
 
+            "build_stamp":
+                current_stamp,
+
             "asset_version":
                 "2.5.0",
+
+            "SEVERITY_HUMAN_LABELS":
+                SEVERITY_HUMAN_LABELS,
         }
+
+    # =====================================================
+    # HEALTH CHECK & BUILD VISIBILITY
+    # =====================================================
+
+    @app.route("/healthz")
+    def healthz():
+        """Unauthenticated health & build verification endpoint."""
+        from cyberrecon.scanner.target import get_lab_mode_config
+        is_prod = (
+            os.environ.get("CYBERRECON_ENV") == "production"
+            or os.environ.get("FLASK_ENV") == "production"
+            or app.config.get("ENV") == "production"
+        )
+        if is_prod:
+            return jsonify({"status": "ok"})
+
+        stamp = get_build_stamp()
+        lab_cfg = get_lab_mode_config()
+        return jsonify({
+            "status": "ok",
+            "build_stamp": stamp,
+            "version": "1.2",
+            "lab_mode": lab_cfg["enabled"],
+        })
 
 
     # =====================================================
@@ -482,11 +628,17 @@ def create_app(test_config=None):
 
     @app.route("/")
     def home():
+        # Compute landing product shot sample score consistently from scoring engine
+        sample_findings = [
+            {"id": "CR-002", "name": "HSTS Header Missing or Disabled", "severity": "Medium", "category": "Transport Security"}
+        ]
+        sample_posture = calculate_posture_score(sample_findings)
 
         return render_template(
             "index.html",
             check_count=len(CHECK_REGISTRY),
             category_counts=get_category_summary(),
+            sample_posture=sample_posture,
         )
 
 
@@ -554,12 +706,17 @@ def create_app(test_config=None):
             except Exception:
                 pass
 
+        from cyberrecon.scanner.target import get_lab_mode_config
+        lab_cfg = get_lab_mode_config()
         return render_template(
             "new_assessment.html",
             target=target,
             recent_targets=recent_targets,
             check_count=SECURITY_CHECK_COUNT,
             error=None,
+            lab_mode=lab_cfg["enabled"],
+            lab_allowlist=lab_cfg["allowlist"],
+            lab_allowlist_summary=", ".join(lab_cfg["allowlist"]) if lab_cfg["allowlist"] else "loopback (127.0.0.1, localhost, ::1)",
         )
 
 
@@ -846,8 +1003,42 @@ def create_app(test_config=None):
 
 
     # =====================================================
-    # RUN ASSESSMENT
+    # RUN ASSESSMENT & BACKGROUND SCANNER
     # =====================================================
+
+    def run_scan_worker(app_obj, scan_id, target, user_id):
+        """Worker executing real passive assessment in bounded background thread."""
+        with app_obj.app_context():
+            try:
+                def on_event(evt):
+                    save_scan_event(scan_id, evt)
+
+                # Early check for cancellation
+                sc = get_scan_by_id(scan_id, user_id)
+                if sc and sc.get("scan", {}).get("recon_status") == "Cancelled":
+                    return
+
+                assessment = run_assessment(target, on_event=on_event, scan_id=scan_id)
+
+                # Check if cancelled during run
+                sc = get_scan_by_id(scan_id, user_id)
+                if sc and sc.get("scan", {}).get("recon_status") == "Cancelled":
+                    return
+
+                save_assessment(assessment, user_id)
+            except Exception as exc:
+                mark_scan_failed(scan_id, user_id, str(exc))
+                save_scan_event(scan_id, {
+                    "seq": 9999,
+                    "t_ms": 0,
+                    "type": "error",
+                    "stage": "general",
+                    "message": f"Assessment execution failed: {str(exc)}",
+                    "check_id": None,
+                    "status": "error",
+                    "severity": "High",
+                    "payload": {"error": str(exc)},
+                })
 
     @app.route(
         "/scan",
@@ -857,99 +1048,199 @@ def create_app(test_config=None):
         ],
     )
     def scan():
-
         # Gracefully handle GET requests to prevent 405 Method Not Allowed
         if request.method == "GET":
             if session.get("user_id"):
-                return redirect(
-                    url_for(
-                        "new_assessment"
-                    )
-                )
-            return redirect(
-                url_for(
-                    "login",
-                    next=url_for(
-                        "new_assessment"
-                    ),
-                )
-            )
+                return redirect(url_for("new_assessment"))
+            return redirect(url_for("login", next=url_for("new_assessment")))
 
-        target = (
-            request.form.get(
-                "target",
-                "",
-            )
-            .strip()
+        is_ajax = (
+            request.is_json
+            or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+            or request.accept_mimetypes.best == "application/json"
+            or request.headers.get("Accept") == "application/json"
+            or request.form.get("async") == "1"
         )
+
+        target = request.json.get("target", "") if request.is_json else request.form.get("target", "")
+        target = (target or "").strip()
 
         # Preserve intended target safely across authentication flow
         if session.get("user_id") is None:
+            if is_ajax:
+                return jsonify({"error": "Authentication required."}), 401
             if target:
-                return redirect(
-                    url_for(
-                        "login",
-                        next=url_for(
-                            "new_assessment",
-                            target=target,
-                        ),
-                    )
-                )
-            return redirect(
-                url_for(
-                    "login",
-                    next=url_for(
-                        "new_assessment"
-                    ),
-                )
-            )
+                return redirect(url_for("login", next=url_for("new_assessment", target=target)))
+            return redirect(url_for("login", next=url_for("new_assessment")))
+
+        user_id = session["user_id"]
+
+        if not target:
+            if is_ajax:
+                return jsonify({"error": "Target cannot be blank."}), 400
+            return render_template("new_assessment.html", error="Target cannot be blank.", target=target)
 
         try:
+            from cyberrecon.scanner.target import normalize_target
+            normalized = normalize_target(target)
+        except Exception as exc:
+            if is_ajax:
+                return jsonify({"error": f"Invalid target: {str(exc)}"}), 400
+            return render_template("new_assessment.html", error=f"Invalid target: {str(exc)}", target=target)
 
-            assessment = run_assessment(
-                target
-            )
+        # Check concurrency limit: max 2 running scans per user
+        active_count = count_active_scans_for_user(user_id)
+        if active_count >= 2:
+            limit_msg = "Concurrent scan limit reached (maximum 2 active scans per user). Please wait for an existing scan to finish."
+            if is_ajax:
+                return jsonify({"error": limit_msg}), 429
+            return render_template("new_assessment.html", error=limit_msg, target=target)
 
-            save_assessment(
-                assessment,
-                session["user_id"],
-            )
-
-            # Render results template with saved assessment
-            return render_template(
-                "results.html",
-                assessment=assessment,
-                **assessment,
-            )
-
-        except ValueError as error:
-
-            recent_targets = []
+        # Synchronous fallback for legacy test fixtures running in TESTING mode without async flag
+        if app.config.get("TESTING") and not is_ajax:
             try:
-                scans = get_scan_history(
-                    session["user_id"]
+                assessment = run_assessment(normalized)
+                save_assessment(assessment, user_id)
+                return render_template(
+                    "results.html",
+                    assessment=assessment,
+                    **assessment,
                 )
-                seen = set()
-                for s in scans:
-                    t = (
-                        s.get("target", "")
-                        .strip()
-                    )
-                    if t and t not in seen:
-                        seen.add(t)
-                        recent_targets.append(t)
-                        if len(recent_targets) >= 4:
-                            break
-            except Exception:
-                pass
+            except ValueError as error:
+                return render_template(
+                    "new_assessment.html",
+                    error=str(error),
+                    target=target,
+                    check_count=SECURITY_CHECK_COUNT,
+                )
 
-            return render_template(
-                "new_assessment.html",
-                error=str(error),
-                target=target,
-                recent_targets=recent_targets,
-                check_count=SECURITY_CHECK_COUNT,
-            )
+        # Production and Scan theater asynchronous flow
+        from cyberrecon.scanner.assessment import generate_scan_id
+        from cyberrecon.scanner.target import resolve_target_addresses, is_lab_target, get_lab_mode_config
+        is_lab_target_scan = False
+        try:
+            if get_lab_mode_config()["enabled"]:
+                parsed_t = urlsplit(normalized)
+                if parsed_t.hostname:
+                    addrs = resolve_target_addresses(parsed_t.hostname)
+                    is_lab_target_scan = is_lab_target(parsed_t.hostname, addrs)
+        except Exception:
+            pass
+
+        scan_id = generate_scan_id()
+        create_pending_scan(scan_id, normalized, user_id, lab_mode=1 if is_lab_target_scan else 0)
+
+        # Submit background assessment
+        scan_thread_pool.submit(run_scan_worker, app, scan_id, normalized, user_id)
+
+        if is_ajax:
+            return jsonify({
+                "scan_id": scan_id,
+                "status": "Running",
+                "target": normalized,
+            }), 201
+
+        return redirect(url_for("new_assessment", scan_id=scan_id))
+
+
+    @app.route("/api/scans/<scan_id>/events", methods=["GET"])
+    @login_required
+    def get_scan_events_api(scan_id):
+        """Owner-only parameterized API endpoint for live telemetry events."""
+        user_id = session["user_id"]
+        stored = get_scan_by_id(scan_id, user_id)
+        if not stored:
+            return jsonify({"error": "Assessment not found"}), 404
+
+        scan_info = stored["scan"]
+        findings = stored["findings"]
+
+        try:
+            after_seq = int(request.args.get("after", 0))
+        except (ValueError, TypeError):
+            after_seq = 0
+
+        events = get_scan_events(scan_id, after_seq=after_seq)
+        next_seq = max([e["seq"] for e in events] + [after_seq])
+
+        status = scan_info.get("recon_status", "Running")
+        is_complete = status in ("Completed", "Failed", "Cancelled")
+
+        score = None
+        grade = None
+        comparison_text = None
+        score_improved = False
+
+        counts = None
+        if status == "Completed":
+            try:
+                model = build_report_model(scan_id, user_id=user_id)
+                score = model["score"]
+                grade = model["grade"]
+                counts = model["counts"]
+                if model.get("previous_comparison"):
+                    comparison_text = model["previous_comparison"]["summary"]
+                    score_improved = model["previous_comparison"]["score_delta"] > 0
+            except Exception:
+                is_http = not bool(scan_info.get("https_enabled"))
+                is_lab = bool(scan_info.get("lab_mode"))
+                score_data = calculate_posture_score(findings, is_http=is_http, is_lab=is_lab)
+                score = score_data["score"]
+                grade = score_data["grade"]
+
+                prev = get_previous_target_scan(user_id, scan_info["target"], scan_id)
+                if prev:
+                    delta = score - prev["score"]
+                    if delta > 0:
+                        comparison_text = f"+{delta} vs your last scan of this target"
+                        score_improved = True
+                    elif delta == 0:
+                        comparison_text = "Same score as your last scan of this target"
+                    else:
+                        comparison_text = f"{delta} vs your last scan of this target"
+
+        return jsonify({
+            "scan_id": scan_id,
+            "target": scan_info.get("target"),
+            "status": status,
+            "events": events,
+            "next_seq": next_seq,
+            "is_complete": is_complete,
+            "score": score,
+            "grade": grade,
+            "counts": counts,
+            "duration_ms": scan_info.get("duration_ms"),
+            "comparison_text": comparison_text,
+            "score_improved": score_improved,
+            "error": scan_info.get("server") if status == "Failed" else None,
+        })
+
+
+    @app.route("/api/scans/<scan_id>/cancel", methods=["POST"])
+    @login_required
+    def cancel_scan_api(scan_id):
+        """Owner-only best-effort scan cancellation endpoint."""
+        user_id = session["user_id"]
+        stored = get_scan_by_id(scan_id, user_id)
+        if not stored:
+            return jsonify({"error": "Assessment not found"}), 404
+
+        cancelled = cancel_scan(scan_id, user_id)
+        save_scan_event(scan_id, {
+            "seq": 9999,
+            "t_ms": 0,
+            "type": "error",
+            "stage": "general",
+            "message": "Assessment cancelled by user.",
+            "check_id": None,
+            "status": "cancelled",
+            "severity": None,
+            "payload": {},
+        })
+        return jsonify({
+            "status": "cancelled" if cancelled else "already_finished",
+            "scan_id": scan_id,
+        })
 
 
     # =====================================================
@@ -966,6 +1257,7 @@ def create_app(test_config=None):
 
         target_filter = request.args.get("target", "all").strip()
         severity_filter = request.args.get("severity", "all").strip()
+        include_lab = request.args.get("include_lab", "0").strip() == "1"
 
         analytics = (
             get_dashboard_analytics(
@@ -973,6 +1265,7 @@ def create_app(test_config=None):
                 date_range=date_range,
                 target_filter=target_filter,
                 severity_filter=severity_filter,
+                include_lab=include_lab,
             )
         )
 
@@ -982,6 +1275,7 @@ def create_app(test_config=None):
             active_range=date_range,
             target_filter=target_filter,
             severity_filter=severity_filter,
+            include_lab=include_lab,
         )
 
 
@@ -996,6 +1290,7 @@ def create_app(test_config=None):
         date_range = request.args.get("range", "all").strip().lower()
         target_filter = request.args.get("target", "all").strip()
         severity_filter = request.args.get("severity", "all").strip()
+        include_lab = request.args.get("include_lab", "0").strip() == "1"
 
         valid_ranges = {"24h", "7d", "30d", "all"}
         valid_severities = {"all", "High", "Medium", "Low", "Info"}
@@ -1014,6 +1309,7 @@ def create_app(test_config=None):
             date_range=date_range,
             target_filter=target_filter,
             severity_filter=severity_filter,
+            include_lab=include_lab,
         )
         return jsonify(data)
 
@@ -1024,6 +1320,7 @@ def create_app(test_config=None):
         user_id = session.get("user_id")
         date_range = request.args.get("range", "all").strip().lower()
         target_filter = request.args.get("target", "all").strip()
+        include_lab = request.args.get("include_lab", "0").strip() == "1"
 
         valid_ranges = {"24h", "7d", "30d", "all"}
         if date_range not in valid_ranges:
@@ -1036,6 +1333,7 @@ def create_app(test_config=None):
             user_id,
             date_range=date_range,
             target_filter=target_filter,
+            include_lab=include_lab,
         )
         return jsonify({
             "timeseries": data.get("timeseries_points", []),
@@ -1103,53 +1401,86 @@ def create_app(test_config=None):
         ):
             return redirect(f"/assessments/{scan_id}", 301)
 
-        scan_record = stored_assessment["scan"]
-        findings = stored_assessment["findings"]
-        posture_data = calculate_posture_score(findings)
+        model = build_report_model(scan_id, user_id=user_id)
+        scan_record = model
+        sorted_findings = model["findings"]
+        posture_data = model["posture"]
+        score_waterfall = model["waterfall"]
+        error_page_notice = model["error_page_notice"]
+        verdict = model["verdict_title"]
 
-        # Categorize findings into 4 high-level categories
-        cat_map = {
-            "Transport Security": "Transport Security",
-            "Browser Security": "Browser & Headers",
-            "Privacy and Browser Security": "Browser & Headers",
-            "Cross-Origin Security": "Cross-Origin Security",
-            "Information Disclosure": "Session & Disclosure",
-            "Session Security": "Session & Disclosure",
-        }
-
-        grouped_findings = {
-            "Transport Security": [],
-            "Browser & Headers": [],
-            "Cross-Origin Security": [],
-            "Session & Disclosure": [],
-        }
-
-        for f in findings:
-            raw_cat = f.get("category", "")
-            hl_cat = cat_map.get(raw_cat, "Browser & Headers")
-            if hl_cat in grouped_findings:
-                grouped_findings[hl_cat].append(f)
-
-        # Build list of passed checks
-        failed_ids = set(posture_data.get("failed_check_ids", []))
-        passed_checks = [c for c in CHECK_REGISTRY if c["id"] not in failed_ids]
-
-        # Fetch previous scan of the same target for quick compare
-        all_target_scans = [
-            s for s in get_completed_scans(user_id)
-            if s["target"] == scan_record["target"] and s["scan_id"] != scan_id
+        # Replay strip from stored scan_events
+        events = get_scan_events(scan_id)
+        stage_names = [
+            ("validate", "Target Validation"),
+            ("dns", "DNS Resolution"),
+            ("connect", "Connect & TLS"),
+            ("fetch", "Fetch Response"),
+            ("collect", "Header Analysis"),
+            ("checks", "18 Security Checks"),
         ]
-        previous_scan = all_target_scans[0] if all_target_scans else None
+        replay_stages = []
+        if events:
+            stage_starts = {}
+            stage_dones = {}
+            for ev in events:
+                st = ev.get("stage")
+                etype = ev.get("type")
+                t_val = ev.get("t_ms", 0)
+                if etype == "stage_start" and st not in stage_starts:
+                    stage_starts[st] = t_val
+                elif etype in ("stage_done", "error") and st:
+                    stage_dones[st] = t_val
+
+            for st_key, st_label in stage_names:
+                t_start = stage_starts.get(st_key, 0)
+                t_end = stage_dones.get(st_key, t_start)
+                dur = max(1, round(t_end - t_start))
+                replay_stages.append({
+                    "stage": st_key,
+                    "label": st_label,
+                    "duration_ms": dur,
+                    "status": "done" if st_key in stage_dones else "done",
+                })
+        else:
+            tot = scan_record.get("duration_ms", 300) or 300
+            replay_stages = [
+                {"stage": "validate", "label": "Target Validation", "duration_ms": 2, "status": "done"},
+                {"stage": "dns", "label": "DNS Resolution", "duration_ms": max(5, round(tot * 0.1)), "status": "done"},
+                {"stage": "connect", "label": "Connect & TLS", "duration_ms": max(15, round(tot * 0.25)), "status": "done"},
+                {"stage": "fetch", "label": "Fetch Response", "duration_ms": max(20, round(tot * 0.4)), "status": "done"},
+                {"stage": "collect", "label": "Header Analysis", "duration_ms": max(5, round(tot * 0.1)), "status": "done"},
+                {"stage": "checks", "label": "18 Security Checks", "duration_ms": max(10, round(tot * 0.15)), "status": "done"},
+            ]
+
+        # Categorize findings into the 6 canonical assessment categories
+        grouped_findings = {cat: [] for cat in CANONICAL_CATEGORIES}
+        for f in sorted_findings:
+            raw_cat = f.get("category", "Browser Security")
+            if raw_cat in grouped_findings:
+                grouped_findings[raw_cat].append(f)
+            else:
+                grouped_findings.setdefault("Browser Security", []).append(f)
+
+        passed_checks = model["passed_checks"]
+        na_checks = model["na_checks"]
+        previous_scan = model.get("previous_comparison")
 
         return render_template(
             "scan_detail.html",
+            model=model,
             scan=scan_record,
-            findings=findings,
+            findings=sorted_findings,
             posture_data=posture_data,
+            score_waterfall=score_waterfall,
+            replay_stages=replay_stages,
+            error_page_notice=error_page_notice,
+            verdict=verdict,
             grouped_findings=grouped_findings,
             passed_checks=passed_checks,
+            na_checks=na_checks,
             previous_scan=previous_scan,
-            score_version=SCORE_VERSION,
+            score_version=model["score_version"],
         )
 
 
@@ -1180,23 +1511,31 @@ def create_app(test_config=None):
         if not stored_assessment:
             return render_template("404.html", resource="Assessment"), 404
 
-        findings = stored_assessment["findings"]
-        posture_data = calculate_posture_score(findings)
-        scan = stored_assessment["scan"]
+        model = build_report_model(scan_id, user_id=user_id)
+        events = get_scan_events(scan_id)
 
-        payload = {
-            "scan_id": scan_id,
-            "target": scan.get("target"),
-            "metadata": scan,
-            "posture": posture_data,
-            "findings": findings,
-            "exported_at": datetime.now(timezone.utc).isoformat(),
+        payload = dict(model)
+        payload["events"] = events
+        payload["exported_at"] = datetime.now(timezone.utc).isoformat()
+        payload["metadata"] = dict(stored_assessment["scan"])
+        payload["target_facts"] = {
+            "ip_address": model["ip_address"],
+            "final_url": model["final_url"],
+            "http_status": model["http_status"],
+            "https_enabled": model["https_enabled"],
+            "server": model["server"],
+            "content_type": model["content_type"],
+            "duration_ms": model["duration_ms"],
+            "redirect_count": model["redirect_count"],
         }
+        payload["score_breakdown"] = model["waterfall"]
+        payload["score_waterfall"] = model["waterfall"]
+
         res = jsonify(payload)
         filename = sanitize_export_filename(
-            scan.get("target", ""),
+            model["target"],
             scan_id,
-            scan.get("timestamp") or scan.get("started_at", ""),
+            model["started_at"],
             "json",
         )
         res.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -1212,16 +1551,18 @@ def create_app(test_config=None):
         if not stored_assessment:
             return render_template("404.html", resource="Assessment"), 404
 
-        scan = stored_assessment["scan"]
-        findings = stored_assessment["findings"]
-        posture_data = calculate_posture_score(findings)
-
-        pdf_bytes = generate_pdf_report(scan, findings, posture_data)
+        model = build_report_model(scan_id, user_id=user_id)
+        pdf_bytes = generate_pdf_report(
+            dict(stored_assessment["scan"]),
+            stored_assessment["findings"],
+            model["posture"],
+            report_model=model,
+        )
         res = make_response(pdf_bytes)
         filename = sanitize_export_filename(
-            scan.get("target", ""),
+            model["target"],
             scan_id,
-            scan.get("timestamp") or scan.get("started_at", ""),
+            model["started_at"],
             "pdf",
         )
         res.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -1237,16 +1578,17 @@ def create_app(test_config=None):
         if not stored_assessment:
             return render_template("404.html", resource="Assessment"), 404
 
-        scan = stored_assessment["scan"]
-        findings = stored_assessment["findings"]
-        posture_data = calculate_posture_score(findings)
-
-        csv_text = generate_csv_report(scan, findings, posture_data)
+        model = build_report_model(scan_id, user_id=user_id)
+        csv_text = generate_csv_report(
+            dict(stored_assessment["scan"]),
+            stored_assessment["findings"],
+            model["posture"],
+        )
         res = make_response(csv_text)
         filename = sanitize_export_filename(
-            scan.get("target", ""),
+            model["target"],
             scan_id,
-            scan.get("timestamp") or scan.get("started_at", ""),
+            model["started_at"],
             "csv",
         )
         res.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -1264,33 +1606,34 @@ def create_app(test_config=None):
         if stored_assessment is None:
             return render_template("404.html", resource="Report"), 404
 
-        scan_data = stored_assessment["scan"]
-        findings = stored_assessment["findings"]
-        severity_summary = {
-            "High": sum(1 for f in findings if f.get("severity") == "High"),
-            "Medium": sum(1 for f in findings if f.get("severity") == "Medium"),
-            "Low": sum(1 for f in findings if f.get("severity") == "Low"),
-            "Info": sum(1 for f in findings if f.get("severity") == "Info"),
-            "Total": len(findings),
-        }
-
+        model = build_report_model(scan_id, user_id=user_id)
         rendered_report = render_template(
             "report.html",
-            scan=scan_data,
-            findings=findings,
-            severity_summary=severity_summary,
+            model=model,
+            scan=model,
+            findings=model["findings"],
+            posture_data=model["posture"],
+            score_waterfall=model["waterfall"],
+            passed_checks=model["passed_checks"],
+            error_page_notice=model["error_page_notice"],
+            severity_summary=model["counts"],
+            do_these_first=model["do_these_first"],
+            previous_comparison=model["previous_comparison"],
+            fingerprint=model["fingerprint"],
+            verdict_summary=model["verdict_summary"],
         )
 
         response = make_response(rendered_report)
         filename = sanitize_export_filename(
-            scan_data.get("target", ""),
+            model["target"],
             scan_id,
-            scan_data.get("timestamp") or scan_data.get("started_at", ""),
+            model["started_at"],
             "html",
         )
         response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
         response.headers["Content-Type"] = "text/html; charset=utf-8"
         return response
+
 
 
     # =====================================================

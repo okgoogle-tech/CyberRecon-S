@@ -72,11 +72,11 @@
     margin-top: 2px;
 }
 
-/* Tasteful Pulse on Grade Improvement (No confetti) */
+/* Tasteful Pulse on Grade Improvement (Hardware-composited transform/opacity) */
 @keyframes ring-mint-pulse {
-    0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(16, 185, 129, 0)); }
-    50% { transform: scale(1.025); filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.6)); }
-    100% { transform: scale(1); filter: drop-shadow(0 0 6px var(--color-mint-glow)); }
+    0% { transform: scale(1); opacity: 0.95; }
+    50% { transform: scale(1.025); opacity: 1; }
+    100% { transform: scale(1); opacity: 0.95; }
 }
 
 .posture-ring-wrap.pulse-improve {

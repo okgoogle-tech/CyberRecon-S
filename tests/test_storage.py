@@ -583,3 +583,37 @@ def test_failed_scan_can_be_saved(
         stored["findings"]
         == []
     )
+
+
+def test_scan_started_at_equals_created_at_within_5s():
+    """Verify started_at equals created_at within 5 seconds and follows canonical UTC ISO."""
+    from datetime import datetime, timezone
+    import uuid
+
+    user_email = f"ts_test_{uuid.uuid4().hex[:6]}@example.com"
+    user_id = storage.create_user("Timestamp User", user_email, "Password123!")
+
+    scan_id = f"CR-TS-{uuid.uuid4().hex[:6].upper()}"
+    storage.create_pending_scan(scan_id, "https://example.com", user_id)
+
+    scan_row = storage.get_scan_by_id(scan_id, user_id)
+    assert scan_row is not None
+    s = scan_row["scan"]
+
+    started_at_str = s["started_at"]
+    created_at_str = s["created_at"]
+
+    assert started_at_str.endswith("Z")
+    dt_started = datetime.strptime(started_at_str, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+    dt_created = None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%SZ"):
+        try:
+            dt_created = datetime.strptime(created_at_str, fmt).replace(tzinfo=timezone.utc)
+            break
+        except ValueError:
+            pass
+    assert dt_created is not None
+
+    diff_seconds = abs((dt_started - dt_created).total_seconds())
+    assert diff_seconds <= 5, f"started_at {started_at_str} and created_at {created_at_str} differ by {diff_seconds}s"

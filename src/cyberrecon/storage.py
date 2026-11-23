@@ -1,3 +1,5 @@
+import json
+import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import sqlite3
@@ -7,7 +9,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DATA_DIRECTORY = PROJECT_ROOT / "data"
 
-DATABASE_PATH = DATA_DIRECTORY / "cyberrecon.db"
+DATABASE_PATH = Path(
+    os.environ.get(
+        "CYBERRECON_DB_PATH",
+        str(DATA_DIRECTORY / "cyberrecon.db")
+    )
+)
 
 
 def get_connection():
@@ -15,19 +22,30 @@ def get_connection():
     Create and return a SQLite database connection.
     """
 
-    DATA_DIRECTORY.mkdir(
+    db_path = Path(
+        os.environ.get(
+            "CYBERRECON_DB_PATH",
+            str(DATABASE_PATH)
+        )
+    )
+
+    db_path.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
     connection = sqlite3.connect(
-        DATABASE_PATH
+        db_path,
+        timeout=30.0,
     )
 
     connection.row_factory = sqlite3.Row
 
     connection.execute(
         "PRAGMA foreign_keys = ON"
+    )
+    connection.execute(
+        "PRAGMA busy_timeout = 5000"
     )
 
     return connection
@@ -104,6 +122,7 @@ def initialize_database():
             page_title TEXT,
             server TEXT,
             content_type TEXT,
+            lab_mode INTEGER NOT NULL DEFAULT 0,
 
             created_at TEXT
                 NOT NULL
@@ -130,6 +149,14 @@ def initialize_database():
                 ALTER TABLE scans
                 ADD COLUMN user_id INTEGER
                 REFERENCES users(id)
+                """
+            )
+
+        if "lab_mode" not in scan_columns:
+            connection.execute(
+                """
+                ALTER TABLE scans
+                ADD COLUMN lab_mode INTEGER NOT NULL DEFAULT 0
                 """
             )
 
@@ -213,6 +240,35 @@ def initialize_database():
             ON findings (
                 scan_database_id
             )
+            """
+        )
+
+        # -------------------------------------------------
+        # SCAN EVENTS (Scan theater & live event streaming)
+        # -------------------------------------------------
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS scan_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id TEXT NOT NULL,
+                seq INTEGER NOT NULL,
+                t_ms INTEGER NOT NULL,
+                type TEXT NOT NULL,
+                stage TEXT NOT NULL,
+                message TEXT NOT NULL,
+                check_id TEXT,
+                status TEXT,
+                severity TEXT,
+                payload TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_scan_events_scan_seq
+            ON scan_events (scan_id, seq)
             """
         )
 
@@ -395,60 +451,116 @@ def save_assessment(
 
 
     with get_connection() as connection:
+        scan_id_val = metadata.get("scan_id")
+        lab_mode_val = 1 if (metadata.get("lab_mode") or assessment.get("is_lab")) else 0
+        existing_row = None
+        if scan_id_val:
+            existing_row = connection.execute(
+                "SELECT id FROM scans WHERE scan_id = ?",
+                (scan_id_val,)
+            ).fetchone()
 
-        cursor = connection.execute(
-            """
-            INSERT INTO scans (
-                user_id,
-                scan_id,
-                target,
-                started_at,
-                duration_ms,
-                checks_performed,
-                recon_status,
-                analysis_status,
-                domain,
-                ip_address,
-                final_url,
-                http_status,
-                https_enabled,
-                response_time,
-                redirect_count,
-                page_title,
-                server,
-                content_type
+        if existing_row:
+            scan_database_id = existing_row["id"]
+            connection.execute(
+                """
+                UPDATE scans SET
+                    target = ?,
+                    started_at = ?,
+                    duration_ms = ?,
+                    checks_performed = ?,
+                    recon_status = ?,
+                    analysis_status = ?,
+                    domain = ?,
+                    ip_address = ?,
+                    final_url = ?,
+                    http_status = ?,
+                    https_enabled = ?,
+                    response_time = ?,
+                    redirect_count = ?,
+                    page_title = ?,
+                    server = ?,
+                    content_type = ?,
+                    lab_mode = ?
+                WHERE id = ?
+                """,
+                (
+                    target,
+                    metadata.get("started_at"),
+                    metadata.get("duration_ms"),
+                    metadata.get("checks_performed"),
+                    metadata.get("recon_status"),
+                    metadata.get("analysis_status"),
+                    recon.get("domain"),
+                    recon.get("ip_address"),
+                    recon.get("final_url"),
+                    recon.get("status_code") if recon.get("status_code") is not None else recon.get("http_status"),
+                    https_enabled,
+                    recon.get("response_time"),
+                    recon.get("redirect_count"),
+                    recon.get("page_title"),
+                    recon.get("server"),
+                    recon.get("content_type"),
+                    lab_mode_val,
+                    scan_database_id,
+                )
             )
-
-            VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                ?, ?, ?, ?, ?, ?, ?, ?, ?
+            connection.execute(
+                "DELETE FROM findings WHERE scan_database_id = ?",
+                (scan_database_id,)
             )
-            """,
-            (
-                user_id,
-                metadata.get("scan_id"),
-                target,
-                metadata.get("started_at"),
-                metadata.get("duration_ms"),
-                metadata.get("checks_performed"),
-                metadata.get("recon_status"),
-                metadata.get("analysis_status"),
-                recon.get("domain"),
-                recon.get("ip_address"),
-                recon.get("final_url"),
-                recon.get("status_code"),
-                https_enabled,
-                recon.get("response_time"),
-                recon.get("redirect_count"),
-                recon.get("page_title"),
-                recon.get("server"),
-                recon.get("content_type"),
-            ),
-        )
-
-        scan_database_id = (
-            cursor.lastrowid
-        )
+        else:
+            cursor = connection.execute(
+                """
+                INSERT INTO scans (
+                    user_id,
+                    scan_id,
+                    target,
+                    started_at,
+                    duration_ms,
+                    checks_performed,
+                    recon_status,
+                    analysis_status,
+                    domain,
+                    ip_address,
+                    final_url,
+                    http_status,
+                    https_enabled,
+                    response_time,
+                    redirect_count,
+                    page_title,
+                    server,
+                    content_type,
+                    lab_mode
+                )
+                VALUES (
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                )
+                """,
+                (
+                    user_id,
+                    scan_id_val,
+                    target,
+                    metadata.get("started_at"),
+                    metadata.get("duration_ms"),
+                    metadata.get("checks_performed"),
+                    metadata.get("recon_status"),
+                    metadata.get("analysis_status"),
+                    recon.get("domain"),
+                    recon.get("ip_address"),
+                    recon.get("final_url"),
+                    recon.get("status_code") if recon.get("status_code") is not None else recon.get("http_status"),
+                    https_enabled,
+                    recon.get("response_time"),
+                    recon.get("redirect_count"),
+                    recon.get("page_title"),
+                    recon.get("server"),
+                    recon.get("content_type"),
+                    lab_mode_val,
+                ),
+            )
+            scan_database_id = cursor.lastrowid
 
 
         for finding in findings:
@@ -723,21 +835,24 @@ def get_completed_scans(
 # =========================================================
 
 
-def get_dashboard_analytics(user_id, date_range="all", target_filter="all", severity_filter="all"):
+def get_dashboard_analytics(user_id, date_range="all", target_filter="all", severity_filter="all", include_lab=False):
     """
     Retrieve comprehensive, user-isolated dashboard security analytics,
     supporting cross-filtering by date_range ('24h', '7d', '30d', 'all'),
-    target_filter, and severity_filter.
+    target_filter, severity_filter, and include_lab (boolean).
     """
-    from cyberrecon.scanner.scoring import calculate_posture_score, CHECK_REGISTRY, CATEGORY_MAPPING
+    from cyberrecon.scanner.scoring import calculate_posture_score, CHECK_REGISTRY, CHECK_BY_ID, CATEGORY_MAPPING, get_category_summary, SEVERITY_HUMAN_LABELS
 
     if date_range not in ("24h", "7d", "30d", "all"):
         date_range = "all"
 
     with get_connection() as connection:
-        # 1. Fetch available targets for this user (independent of current target filter)
+        # 1. Fetch available targets for this user (respecting include_lab)
+        target_where = "WHERE user_id = ?"
+        if not include_lab:
+            target_where += " AND (lab_mode IS NULL OR lab_mode = 0)"
         target_rows = connection.execute(
-            "SELECT DISTINCT target FROM scans WHERE user_id = ? ORDER BY target ASC",
+            f"SELECT DISTINCT target FROM scans {target_where} ORDER BY target ASC",
             (user_id,)
         ).fetchall()
         available_targets = [r["target"] for r in target_rows if r["target"]]
@@ -745,6 +860,9 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
         # 2. Build where clause
         where_scans = "WHERE scans.user_id = ?"
         params = [user_id]
+
+        if not include_lab:
+            where_scans += " AND (scans.lab_mode IS NULL OR scans.lab_mode = 0)"
 
         if date_range == "24h":
             where_scans += " AND scans.created_at >= datetime('now', '-24 hours')"
@@ -844,7 +962,17 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
             JOIN scans ON scans.id = findings.scan_database_id
             {where_scans}
             GROUP BY findings.finding_code, findings.name, findings.severity
-            ORDER BY affected_assessments DESC, total_occurrences DESC, findings.finding_code ASC
+            ORDER BY
+                CASE findings.severity
+                    WHEN 'High' THEN 1
+                    WHEN 'Medium' THEN 2
+                    WHEN 'Low' THEN 3
+                    WHEN 'Info' THEN 4
+                    ELSE 5
+                END ASC,
+                affected_assessments DESC,
+                MAX(scans.id) DESC,
+                findings.finding_code ASC
             LIMIT 5
             """,
             params,
@@ -911,7 +1039,8 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
     scans_by_target = {}
     for s in scans_in_range:
         s_findings = findings_by_scan.get(s["id"], [])
-        score_res = calculate_posture_score(s_findings)
+        is_target_http = s["target"].startswith("http://") or any((f.get("finding_code") or f.get("id")) == "CR-001" for f in s_findings)
+        score_res = calculate_posture_score(s_findings, is_http=is_target_http)
         record = {
             "id": s["id"],
             "scan_id": s["scan_id"],
@@ -943,8 +1072,11 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
 
     # Compute Active Open Findings exclusively from the latest scan per target
     latest_findings_pool = []
-    for t_scan in latest_per_target.values():
-        latest_findings_pool.extend(t_scan.get("findings", []))
+    for target_url, t_scan in latest_per_target.items():
+        for f in t_scan.get("findings", []):
+            f_with_target = dict(f)
+            f_with_target["target"] = target_url
+            latest_findings_pool.append(f_with_target)
 
     open_high_count = sum(1 for f in latest_findings_pool if f.get("severity") == "High")
     open_med_count = sum(1 for f in latest_findings_pool if f.get("severity") == "Medium")
@@ -985,17 +1117,51 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
         current_grade = "F"
         grade_label = "Critical Deficiencies"
 
-    # Posture sparkline (chronological scores)
+    # Posture sparkline & Target-consistent delta
+    from cyberrecon.scanner.analytics import (
+        calculate_period_posture_delta,
+        calculate_daily_aggregate_series,
+        calculate_per_target_series,
+        calculate_fixed_vs_new_weekly,
+        generate_summary_sentence,
+    )
+
+    posture_delta = calculate_period_posture_delta(scans_by_target)
+    daily_aggregate_series = calculate_daily_aggregate_series(
+        scans_by_target,
+        days=30 if date_range == "30d" else (7 if date_range == "7d" else (1 if date_range == "24h" else 30))
+    )
+    per_target_series = calculate_per_target_series(scans_by_target, max_targets=5)
+    weekly_remediation = calculate_fixed_vs_new_weekly(scans_by_target)
+    tot_fixed_w = sum(w.get("fixed", 0) for w in weekly_remediation)
+    tot_new_w = sum(w.get("new", 0) for w in weekly_remediation)
+    net_w = tot_fixed_w - tot_new_w
+    weeks_cnt = len(weekly_remediation) if weekly_remediation else 1
+    weekly_caption = f"Fixed {tot_fixed_w} issues and introduced {tot_new_w} new over {weeks_cnt} weeks (net {'+' if net_w >= 0 else ''}{net_w})."
+    weekly_totals = {
+        "fixed": tot_fixed_w,
+        "new": tot_new_w,
+        "net": net_w,
+        "weeks_count": weeks_cnt,
+        "caption": weekly_caption,
+    }
+    summary_sentence = generate_summary_sentence(
+        posture_score=current_posture_score,
+        posture_grade=current_grade,
+        delta=posture_delta,
+        date_range=date_range,
+        monitored_targets_count=len(latest_per_target),
+        total_scans_count=total_scans,
+        latest_open_findings=latest_findings_pool
+    )
+
     completed_chronological = [sc for sc in scan_records if sc["recon_status"] == "Completed"]
     if len(completed_chronological) >= 2:
         posture_sparkline = [sc["score"] for sc in completed_chronological[-12:]]
-        posture_delta = completed_chronological[-1]["score"] - completed_chronological[0]["score"]
     elif len(completed_chronological) == 1:
         posture_sparkline = [completed_chronological[0]["score"]]
-        posture_delta = 0
     else:
         posture_sparkline = []
-        posture_delta = 0
 
     # Common findings list
     common_findings = []
@@ -1059,24 +1225,13 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
     for t_scan in latest_per_target.values():
         latest_findings_pool.extend(t_scan.get("findings", []))
 
-    cat_checks_count = {
-        "Transport Security": 2,
-        "Browser & Headers": 7,
-        "Cross-Origin Security": 4,
-        "Session & Disclosure": 5,
-    }
-    cat_failing_codes = {
-        "Transport Security": set(),
-        "Browser & Headers": set(),
-        "Cross-Origin Security": set(),
-        "Session & Disclosure": set(),
-    }
+    cat_checks_count = get_category_summary()
+    cat_failing_codes = {cat: set() for cat in cat_checks_count}
     for f in latest_findings_pool:
         cid = f.get("finding_code") or f.get("id")
-        raw_cat = f.get("category", "")
-        hl_cat = CATEGORY_MAPPING.get(raw_cat, "Browser & Headers")
-        if hl_cat in cat_failing_codes and cid:
-            cat_failing_codes[hl_cat].add(cid)
+        raw_cat = f.get("category", "Browser Security")
+        if raw_cat in cat_failing_codes and cid:
+            cat_failing_codes[raw_cat].add(cid)
 
     category_breakdown = {}
     for cat_name, tot_cnt in cat_checks_count.items():
@@ -1108,6 +1263,12 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
                 target_cells[cid] = {"status": "NA", "severity": "NA", "name": c["name"]}
             elif cid in f_codes:
                 target_cells[cid] = {"status": "Fail", "severity": f_codes[cid]["severity"], "name": c["name"]}
+            elif cid == "CR-010" and "CR-008" in f_codes:
+                target_cells[cid] = {"status": "NE", "severity": "NE", "name": c["name"], "reason": "Referrer-Policy absent"}
+            elif cid == "CR-011" and "CR-003" in f_codes:
+                target_cells[cid] = {"status": "NE", "severity": "NE", "name": c["name"], "reason": "CSP absent"}
+            elif cid in ("CR-016", "CR-017", "CR-018") and t_scan.get("cookie_count", 0) == 0 and not any(k in f_codes for k in ("CR-016", "CR-017", "CR-018")):
+                target_cells[cid] = {"status": "NE", "severity": "NE", "name": c["name"], "reason": "No cookies observed"}
             else:
                 target_cells[cid] = {"status": "Pass", "severity": "Pass", "name": c["name"]}
         security_matrix[t_url] = target_cells
@@ -1128,10 +1289,26 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
             curr_codes = {f.get("finding_code") or f.get("id") for f in comp[-1]["findings"]}
             new_count += len(curr_codes)
 
-    # Monitored Targets Table List
+    # Monitored Targets Table List & Scorecards
     monitored_targets = []
     for t_url, t_scan in sorted(latest_per_target.items(), key=lambda kv: kv[1]["score"]):
         clean_domain = t_url.replace("https://", "").replace("http://", "").rstrip("/")
+        t_all_scans = [s for s in scans_by_target.get(t_url, []) if s.get("recon_status") == "Completed"]
+        t_spark = [s["score"] for s in t_all_scans[-10:]]
+
+        # Top issue in plain words
+        t_findings = t_scan.get("findings", [])
+        if t_findings:
+            sev_rank = {"High": 0, "Medium": 1, "Low": 2, "Info": 3, "Informational": 4}
+            sorted_tf = sorted(t_findings, key=lambda f: sev_rank.get(f.get("severity", "Info"), 5))
+            top_f = sorted_tf[0]
+            top_chk = CHECK_BY_ID.get(top_f.get("finding_code") or top_f.get("id"), {})
+            plain_top = top_chk.get("plain_why") or top_f.get("name", "Configuration issue")
+            if "." in plain_top:
+                plain_top = plain_top.split(".")[0].strip()
+        else:
+            plain_top = "All 18 checks passed"
+
         monitored_targets.append({
             "target": t_url,
             "domain": clean_domain,
@@ -1142,6 +1319,8 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
             "high_count": t_scan["high_count"],
             "medium_count": t_scan["medium_count"],
             "last_audited": t_scan["started_at"] or t_scan["created_at"],
+            "sparkline": t_spark,
+            "top_issue": plain_top,
             "reassess_url": f"/new?target={t_url}",
         })
 
@@ -1151,14 +1330,14 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
         "CR-001": "Enforce HTTPS Redirection",
         "CR-002": "Add Strict-Transport-Security (HSTS) Header",
         "CR-003": "Deploy Content Security Policy (CSP)",
-        "CR-004": "Configure X-Frame-Options Header",
+        "CR-004": "Configure Clickjacking Protection (X-Frame-Options)",
         "CR-005": "Enable X-Content-Type-Options: nosniff",
-        "CR-006": "Strip Server Header Identity Banner",
-        "CR-007": "Disable X-Powered-By Application Header",
-        "CR-008": "Deploy Strict Permissions-Policy",
-        "CR-009": "Set Strict-Origin-When-Cross-Origin Referrer Policy",
-        "CR-010": "Configure Cache-Control on Sensitive Responses",
-        "CR-011": "Remove Cleartext HTTP/2 Cleartext (h2c) Upgrades",
+        "CR-006": "Strip Web Server Information Disclosed",
+        "CR-007": "Disable Technology Information Header (X-Powered-By)",
+        "CR-008": "Deploy Referrer Policy Header",
+        "CR-009": "Deploy Permissions Policy Header",
+        "CR-010": "Replace Unsafe Referrer Policy",
+        "CR-011": "Harden CSP Directives (Remove unsafe-inline)",
         "CR-012": "Restrict Wildcard CORS Access-Control-Allow-Origin",
         "CR-013": "Set Cross-Origin-Opener-Policy: same-origin",
         "CR-014": "Set Cross-Origin-Resource-Policy: same-origin",
@@ -1177,24 +1356,34 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
             if not fid or (t_url, fid) in seen_recommendations:
                 continue
             seen_recommendations.add((t_url, fid))
+            chk_def = CHECK_BY_ID.get(fid, {})
             # Calculate hypothetical score without this finding
             hypo_findings = [f_other for f_other in t_findings if (f_other.get("finding_code") or f_other.get("id")) != fid]
-            proj_score = calculate_posture_score(hypo_findings)["score"]
+            t_is_http = t_url.startswith("http://")
+            hypo_is_http = t_is_http and any((f_o.get("finding_code") or f_o.get("id")) == "CR-001" for f_o in hypo_findings)
+            proj_score = calculate_posture_score(hypo_findings, is_http=hypo_is_http)["score"]
             gain = max(1, proj_score - cur_score)
             clean_dom = t_url.replace("https://", "").replace("http://", "").rstrip("/")
-            action_title = f"{remediation_titles.get(fid, 'Remediate ' + f.get('name', fid))} on {clean_dom}"
+            name_val = f.get("name") or fid
+            action_title = f"{remediation_titles.get(fid, 'Remediate ' + name_val)} on {clean_dom}"
+            plain_why = chk_def.get("plain_why") or f.get("why_it_matters") or f.get("description") or "Prevents unintended security exposure or abuse."
+            plain_fix = chk_def.get("plain_fix") or ""
+            sev = f.get("severity", "Medium")
             recommended_actions.append({
                 "title": action_title,
                 "target": t_url,
                 "domain": clean_dom,
                 "check_id": fid,
                 "check_name": f.get("name", fid),
-                "category": CATEGORY_MAPPING.get(f.get("category", ""), "Browser & Headers"),
-                "severity": f.get("severity", "Medium"),
+                "category": CATEGORY_MAPPING.get(f.get("category", ""), "Browser Security"),
+                "severity": sev,
+                "human_severity": SEVERITY_HUMAN_LABELS.get(sev, "Fix soon"),
                 "score_delta": gain,
                 "current_score": cur_score,
                 "projected_score": proj_score,
-                "why_it_matters": f.get("description", "Resolves defensive security configuration gap."),
+                "why_it_matters": plain_why,
+                "plain_why": plain_why,
+                "plain_fix": plain_fix,
             })
 
     # Sort actions by highest score improvement
@@ -1246,12 +1435,17 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
         "insights": insights,
         "date_range": date_range,
         "range_label": range_labels.get(date_range, "All Time"),
+        "summary_sentence": summary_sentence,
         # Phase 2 Enhanced Metrics
         "posture_score": current_posture_score,
         "posture_grade": current_grade,
         "posture_label": grade_label,
         "posture_delta": posture_delta,
         "posture_sparkline": posture_sparkline,
+        "daily_aggregate_series": daily_aggregate_series,
+        "per_target_series": per_target_series,
+        "weekly_remediation": weekly_remediation,
+        "weekly_totals": weekly_totals,
         "timeseries_points": timeseries_points,
         "severity_donut": severity_donut,
         "category_breakdown": category_breakdown,
@@ -1268,13 +1462,14 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
         "available_targets": available_targets,
         "filter_target": target_filter,
         "filter_severity": severity_filter,
-        "is_low_data": total_scans < 2,
+        "is_low_data": len({sc["created_at"][:10] for sc in completed_chronological if sc.get("created_at")}) < 3,
+        "include_lab": include_lab,
         "is_empty": total_scans == 0,
     }
 
 
 def delete_assessment_by_id(scan_id, user_id):
-    """Delete a specific assessment and its associated findings, scoped strictly to user_id."""
+    """Delete a specific assessment and its associated findings and events, scoped strictly to user_id."""
     with get_connection() as connection:
         scan_row = connection.execute(
             "SELECT id FROM scans WHERE scan_id = ? AND user_id = ?",
@@ -1290,6 +1485,10 @@ def delete_assessment_by_id(scan_id, user_id):
             (scan_db_id,)
         )
         connection.execute(
+            "DELETE FROM scan_events WHERE scan_id = ?",
+            (scan_id,)
+        )
+        connection.execute(
             "DELETE FROM scans WHERE id = ? AND user_id = ?",
             (scan_db_id, user_id)
         )
@@ -1298,7 +1497,7 @@ def delete_assessment_by_id(scan_id, user_id):
 
 
 def bulk_delete_assessments(scan_ids, user_id):
-    """Delete multiple assessments and findings for a given user."""
+    """Delete multiple assessments, findings, and events for a given user."""
     if not scan_ids:
         return 0
 
@@ -1312,10 +1511,179 @@ def bulk_delete_assessments(scan_ids, user_id):
             if scan_row:
                 s_id = scan_row["id"]
                 connection.execute("DELETE FROM findings WHERE scan_database_id = ?", (s_id,))
+                connection.execute("DELETE FROM scan_events WHERE scan_id = ?", (sid,))
                 connection.execute("DELETE FROM scans WHERE id = ? AND user_id = ?", (s_id, user_id))
                 deleted_count += 1
         connection.commit()
     return deleted_count
+
+
+# =========================================================
+# SCAN EVENTS & LIVE SCAN MANAGEMENT
+# =========================================================
+
+def create_pending_scan(scan_id, target, user_id, lab_mode=0):
+    """Create initial scan record in Running status before background assessment completes."""
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO scans (
+                user_id, scan_id, target, started_at, recon_status, analysis_status, lab_mode
+            ) VALUES (?, ?, ?, ?, 'Running', 'Running', ?)
+            """,
+            (
+                user_id,
+                scan_id,
+                target,
+                datetime.now(timezone.utc).strftime("%d %b %Y, %I:%M:%S %p UTC"),
+                1 if lab_mode else 0,
+            )
+        )
+        connection.commit()
+        return cursor.lastrowid
+
+
+def save_scan_event(scan_id, event):
+    """Persist a live scan event to scan_events table."""
+    payload_str = json.dumps(event.get("payload") or {})
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO scan_events (
+                scan_id, seq, t_ms, type, stage, message, check_id, status, severity, payload
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                scan_id,
+                event.get("seq", 0),
+                event.get("t_ms", 0),
+                event.get("type", "info"),
+                event.get("stage", "general"),
+                event.get("message", ""),
+                event.get("check_id"),
+                event.get("status"),
+                event.get("severity"),
+                payload_str,
+            )
+        )
+        connection.commit()
+
+
+def get_scan_events(scan_id, after_seq=0):
+    """Retrieve scan events after a given sequence number."""
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT seq, t_ms, type, stage, message, check_id, status, severity, payload, created_at
+            FROM scan_events
+            WHERE scan_id = ? AND seq > ?
+            ORDER BY seq ASC
+            """,
+            (scan_id, after_seq)
+        ).fetchall()
+        events = []
+        for r in rows:
+            p = {}
+            if r["payload"]:
+                try:
+                    p = json.loads(r["payload"])
+                except Exception:
+                    pass
+            events.append({
+                "seq": r["seq"],
+                "t_ms": r["t_ms"],
+                "type": r["type"],
+                "stage": r["stage"],
+                "message": r["message"],
+                "check_id": r["check_id"],
+                "status": r["status"],
+                "severity": r["severity"],
+                "payload": p,
+                "created_at": r["created_at"],
+            })
+        return events
+
+
+def count_active_scans_for_user(user_id):
+    """Count running or pending scans for a given user."""
+    with get_connection() as connection:
+        row = connection.execute(
+            """
+            SELECT COUNT(*) as active_count
+            FROM scans
+            WHERE user_id = ? AND (recon_status IN ('Running', 'Pending') OR analysis_status IN ('Running', 'Pending'))
+            """,
+            (user_id,)
+        ).fetchone()
+        return row["active_count"] if row else 0
+
+
+def cancel_scan(scan_id, user_id):
+    """Mark an active scan as Cancelled."""
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT id, recon_status FROM scans WHERE scan_id = ? AND user_id = ?",
+            (scan_id, user_id)
+        ).fetchone()
+        if not row:
+            return False
+        if row["recon_status"] in ("Completed", "Failed", "Cancelled"):
+            return False
+        connection.execute(
+            """
+            UPDATE scans
+            SET recon_status = 'Cancelled', analysis_status = 'Cancelled'
+            WHERE scan_id = ? AND user_id = ?
+            """,
+            (scan_id, user_id)
+        )
+        connection.commit()
+        return True
+
+
+def mark_scan_failed(scan_id, user_id, error_message="Assessment execution failed"):
+    """Mark a scan as Failed with error details."""
+    with get_connection() as connection:
+        connection.execute(
+            """
+            UPDATE scans
+            SET recon_status = 'Failed',
+                analysis_status = 'Failed',
+                server = ?
+            WHERE scan_id = ? AND user_id = ?
+            """,
+            (f"Error: {error_message}", scan_id, user_id)
+        )
+        connection.commit()
+
+
+def get_previous_target_scan(user_id, target, current_scan_id):
+    """Get the most recent completed scan for the same target prior to current scan."""
+    with get_connection() as connection:
+        row = connection.execute(
+            """
+            SELECT s.id, s.scan_id, s.https_enabled
+            FROM scans s
+            WHERE s.user_id = ? AND s.target = ? AND s.scan_id != ? AND s.recon_status = 'Completed'
+            ORDER BY s.id DESC LIMIT 1
+            """,
+            (user_id, target, current_scan_id)
+        ).fetchone()
+        if not row:
+            return None
+        # Get its findings to calculate score
+        findings = connection.execute(
+            "SELECT finding_code, id, severity, category FROM findings WHERE scan_database_id = ?",
+            (row["id"],)
+        ).fetchall()
+        from cyberrecon.scanner.scoring import calculate_posture_score
+        f_list = [dict(f) for f in findings]
+        score_res = calculate_posture_score(f_list, is_http=(not bool(row["https_enabled"])))
+        return {
+            "scan_id": row["scan_id"],
+            "score": score_res["score"],
+            "grade": score_res["grade"],
+        }
 
 
 def update_user_password(user_id, password_hash):
@@ -1431,7 +1799,9 @@ def get_user_targets_summary(user_id):
             ).fetchall()
 
         findings = [{"severity": f["severity"], "category": f["category"]} for f in f_rows]
-        score_data = calculate_posture_score(findings)
+        is_lab_scan = bool(s.get("lab_mode"))
+        is_http_scan = not bool(s.get("https_enabled")) or s["target"].startswith("http://")
+        score_data = calculate_posture_score(findings, is_http=is_http_scan, is_lab=is_lab_scan)
 
         if tgt not in targets_map:
             targets_map[tgt] = {
@@ -1448,6 +1818,7 @@ def get_user_targets_summary(user_id):
                 "low_count": s["low_count"],
                 "info_count": s["info_count"],
                 "last_scanned": s["started_at"],
+                "is_lab": is_lab_scan,
             }
 
         targets_map[tgt]["scans"].append(score_data["score"])
@@ -1455,6 +1826,7 @@ def get_user_targets_summary(user_id):
         targets_map[tgt]["latest_score"] = score_data["score"]
         targets_map[tgt]["latest_grade"] = score_data["grade"]
         targets_map[tgt]["latest_label"] = score_data["label"]
+        targets_map[tgt]["is_lab"] = is_lab_scan
         targets_map[tgt]["open_findings"] = s["total_findings"]
         targets_map[tgt]["high_count"] = s["high_count"]
         targets_map[tgt]["medium_count"] = s["medium_count"]

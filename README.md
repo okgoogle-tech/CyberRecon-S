@@ -306,6 +306,40 @@ Private targets may be enabled explicitly for the controlled local demo:
 CYBERRECON_ALLOW_PRIVATE_TARGETS=1
 ```
 
+### Local Lab Mode (Development Only)
+
+For scanning local web applications running on your machine (e.g. `http://localhost:3000`, `http://127.0.0.1:8080`, or private staging servers), CyberRecon provides an opt-in **Local Lab Mode**.
+
+> **Important**: Lab mode is strictly intended for local development machines and is **permanently disabled on hosted/production deployments**. If `CYBERRECON_ENV=production`, `PRODUCTION=1`, or the server is bound to an external network interface, lab mode is automatically ignored and reported OFF in `/healthz`.
+
+#### Setup in PowerShell
+
+To enable Local Lab mode on Windows PowerShell:
+
+```powershell
+# Enable Local Lab mode (allows localhost, 127.0.0.0/8, ::1 on ports 1-65535)
+$env:CYBERRECON_LAB_MODE = "1"
+
+# (Optional) Allow specific private subnets, hostnames, or host:port combinations
+$env:CYBERRECON_LAB_ALLOWLIST = "192.168.1.0/24, 10.0.0.5, test.local:8080"
+
+# Start the development server
+python run.py
+```
+
+#### Allowed Destinations in Lab Mode
+- `localhost`, `127.0.0.0/8`, and `::1` (allowed by default)
+- Any port `1-65535` for both HTTP and HTTPS
+- RFC 1918 private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) and private hostnames **only if listed in `CYBERRECON_LAB_ALLOWLIST`**
+- Scoring for lab HTTP targets marks CR-001 and CR-002 as N/A ("Local development over HTTP") without applying the public Grade D cap.
+
+#### Hard-Blocked Destinations (Never Allowed, Even in Lab Mode)
+- Cloud metadata and link-local: `169.254.0.0/16` (including `169.254.169.254`) and `fe80::/10`
+- Unspecified (`0.0.0.0`, `::`) and multicast addresses
+- CyberRecon's own listening host and port (`That is CyberRecon itself`)
+- URLs with embedded credentials (`user:pass@host`)
+- Non-HTTP(S) protocols (`file://`, `ftp://`, `gopher://`)
+
 ### SSRF limitation
 
 CyberRecon validates DNS resolution immediately before the request, but the HTTP networking layer performs its own resolution during connection. Sophisticated DNS-rebinding or time-of-check/time-of-use scenarios remain an architectural limitation for high-security deployments.
@@ -748,6 +782,9 @@ CyberRecon `v1.0.0` includes the complete final-stage passive assessment workflo
 - automated testing
 - Gunicorn WSGI support
 - final validation utilities
+
+### Release Notes
+- **Report Timestamp Canonicalization**: PDFs exported before this fix showed the export time as the scan time. All renderers (on-screen report, HTML export, PDF, CSV, JSON) now derive their timestamps strictly from the canonical UTC ISO scan execution timestamp (`started_at`).
 
 ---
 

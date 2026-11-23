@@ -5,279 +5,504 @@
 
 {% block content %}
 <div class="settings-page-shell"
-    style="padding-top: var(--space-8); padding-bottom: var(--space-20); max-width: 860px; margin-inline: auto;">
+    style="padding-top: var(--space-8); padding-bottom: var(--space-20); max-width: 1100px; margin-inline: auto;">
 
-    <!-- Header Strip -->
+    <!-- Standard Command Center Header -->
     <header class="cmd-header" style="margin-bottom: var(--space-6);">
-        <div class="cmd-eyebrow"
-            style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: var(--color-mint); font-family: var(--font-mono); text-transform: uppercase;">
-            <span class="cmd-eyebrow-pulse" aria-hidden="true"
-                style="width: 7px; height: 7px; border-radius: 50%; background: var(--color-mint);"></span>
-            USER PREFERENCES
+        <div class="cmd-header-text">
+            <div class="cmd-eyebrow">
+                <span class="cmd-eyebrow-pulse" aria-hidden="true"></span>
+                USER PREFERENCES
+            </div>
+            <h1 class="cmd-title">
+                Platform <span>Settings</span>
+            </h1>
+            <p class="cmd-subtitle">
+                Manage your account credentials, visual theme, scan presets, and telemetry export.
+            </p>
         </div>
-        <h1 class="cmd-title"
-            style="font-size: var(--text-3xl); font-weight: 800; color: var(--text-primary); margin: 4px 0 6px 0;">
-            Platform <span>Settings</span>
-        </h1>
-        <p class="cmd-subtitle" style="font-size: var(--text-sm); color: var(--text-muted); margin: 0;">
-            Manage your account security, appearance, assessment presets, and data export.
-        </p>
     </header>
 
     <!-- Feedback Alerts -->
     {% if pw_success %}
-    <div class="card"
+    <div class="card" role="status"
         style="border-left: 3px solid var(--color-mint); padding: 14px 18px; margin-bottom: 20px; background: var(--color-mint-subtle); color: var(--color-mint); font-size: 13.5px;">
         ✓ {{ pw_success }}
     </div>
     {% endif %}
     {% if pw_error %}
-    <div class="card"
+    <div class="card" role="alert"
         style="border-left: 3px solid var(--sev-critical); padding: 14px 18px; margin-bottom: 20px; background: rgba(239,68,68,0.1); color: var(--sev-critical); font-size: 13.5px;">
         ✕ {{ pw_error }}
     </div>
     {% endif %}
     {% if account_delete_error %}
-    <div class="card"
+    <div class="card" role="alert"
         style="border-left: 3px solid var(--sev-critical); padding: 14px 18px; margin-bottom: 20px; background: rgba(239,68,68,0.1); color: var(--sev-critical); font-size: 13.5px;">
         ✕ {{ account_delete_error }}
     </div>
     {% endif %}
 
-    <!-- Settings Navigation Tabs -->
-    <div class="settings-nav-tabs"
-        style="display: flex; gap: 6px; border-bottom: 1px solid var(--border-hairline); margin-bottom: 24px;">
-        <button type="button" class="report-tab-btn {% if not active_tab or active_tab == 'profile' %}active{% endif %}"
-            data-tab="tab-profile">Profile</button>
-        <button type="button" class="report-tab-btn {% if active_tab == 'appearance' %}active{% endif %}"
-            data-tab="tab-appearance">Appearance</button>
-        <button type="button" class="report-tab-btn {% if active_tab == 'defaults' %}active{% endif %}"
-            data-tab="tab-defaults">Scan Defaults</button>
-        <button type="button" class="report-tab-btn {% if active_tab == 'password' %}active{% endif %}"
-            data-tab="tab-password">Password</button>
-        <button type="button" class="report-tab-btn {% if active_tab == 'data' %}active{% endif %}"
-            data-tab="tab-data">Data &amp; Privacy</button>
-    </div>
-
-    <!-- 1. PROFILE PANE -->
-    <section id="tab-profile" class="settings-pane card"
-        style="padding: 24px; {% if active_tab and active_tab != 'profile' %}display: none;{% endif %}">
-        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px;">Account Profile
-        </h2>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
-            <div>
-                <label
-                    style="display: block; font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 6px;">USERNAME</label>
-                <div
-                    style="font-family: var(--font-mono); font-size: 14px; color: var(--text-primary); padding: 10px 14px; background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-xs);">
-                    {{ user.username }}
-                </div>
-            </div>
-            <div>
-                <label
-                    style="display: block; font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 6px;">EMAIL
-                    ADDRESS</label>
-                <div
-                    style="font-family: var(--font-mono); font-size: 14px; color: var(--text-primary); padding: 10px 14px; background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-xs);">
-                    {{ user.email }}
-                </div>
-            </div>
-        </div>
-        <div style="font-size: 12px; color: var(--text-muted);">
-            Account created: <strong style="font-family: var(--font-mono); color: var(--text-primary);">{{
-                user.created_at if user.created_at else 'Active' }}</strong> &bull; Tenant Isolation: <span
-                style="color: var(--color-mint);">Active</span>
-        </div>
-    </section>
-
-    <!-- 2. APPEARANCE PANE -->
-    <section id="tab-appearance" class="settings-pane card"
-        style="padding: 24px; {% if active_tab != 'appearance' %}display: none;{% endif %}">
-        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Interface
-            Appearance</h2>
-        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 20px;">
-            Customize your visual theme. CyberRecon supports deep ink dark mode and high-contrast light mode.
-        </p>
-
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 480px;">
-            <button type="button" class="theme-choice-btn" id="theme-btn-dark" onclick="setAppTheme('dark')"
-                style="padding: 16px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); background: #070c14; text-align: left; cursor: pointer;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong style="color: #f1f5f9; font-size: 14px;">Dark Ink (Default)</strong>
-                    <span style="width: 12px; height: 12px; border-radius: 50%; background: var(--color-mint);"></span>
-                </div>
-                <span style="font-size: 12px; color: #94a3b8;">Deep navy-black surfaces with signal mint accents.</span>
-            </button>
-
-            <button type="button" class="theme-choice-btn" id="theme-btn-light" onclick="setAppTheme('light')"
-                style="padding: 16px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); background: #f8fafc; text-align: left; cursor: pointer;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong style="color: #0f172a; font-size: 14px;">Clean Light</strong>
-                    <span style="width: 12px; height: 12px; border-radius: 50%; background: #059669;"></span>
-                </div>
-                <span style="font-size: 12px; color: #64748b;">Crisp light canvas for daylight operations.</span>
-            </button>
-        </div>
-    </section>
-
-    <!-- 3. SCAN DEFAULTS PANE -->
-    <section id="tab-defaults" class="settings-pane card"
-        style="padding: 24px; {% if active_tab != 'defaults' %}display: none;{% endif %}">
-        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Assessment
-            Presets</h2>
-        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 20px;">
-            These defaults automatically prefill the New Assessment workspace.
-        </p>
-
-        <div style="display: flex; flex-direction: column; gap: 16px; max-width: 520px;">
-            <div>
-                <label
-                    style="display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;">Default
-                    Scan Profile</label>
-                <select id="pref-default-profile" class="cmd-select" style="width: 100%; padding: 8px 12px;"
-                    onchange="saveScanPref('profile', this.value)">
-                    <option value="quick">Quick Check (Core 6 transport &amp; session checks)</option>
-                    <option value="baseline" selected>Full Baseline (All 18 security checks)</option>
-                </select>
-            </div>
-
-            <div>
-                <label
-                    style="display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;">Default
-                    Request Timeout</label>
-                <select id="pref-default-timeout" class="cmd-select" style="width: 100%; padding: 8px 12px;"
-                    onchange="saveScanPref('timeout', this.value)">
-                    <option value="5">5 Seconds (Ultra fast)</option>
-                    <option value="10" selected>10 Seconds (Recommended)</option>
-                    <option value="30">30 Seconds (Slow / heavily loaded endpoints)</option>
-                </select>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. PASSWORD CHANGE PANE -->
-    <section id="tab-password" class="settings-pane card"
-        style="padding: 24px; {% if active_tab != 'password' %}display: none;{% endif %}">
-        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Change Password
-        </h2>
-        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 20px;">
-            Update your account password. Must contain at least 8 characters.
-        </p>
-
-        <form method="POST" action="{{ url_for('settings_view') }}"
-            style="max-width: 440px; display: flex; flex-direction: column; gap: 14px;">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="hidden" name="action" value="change_password">
-
-            <div>
-                <label for="current_password"
-                    style="display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Current
-                    Password</label>
-                <input type="password" id="current_password" name="current_password" required class="cmd-select"
-                    style="width: 100%; padding: 8px 12px;">
-            </div>
-
-            <div>
-                <label for="new_password"
-                    style="display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">New
-                    Password (Min 8 chars)</label>
-                <input type="password" id="new_password" name="new_password" required minlength="8" class="cmd-select"
-                    style="width: 100%; padding: 8px 12px;">
-            </div>
-
-            <div>
-                <label for="confirm_password"
-                    style="display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Confirm
-                    New Password</label>
-                <input type="password" id="confirm_password" name="confirm_password" required minlength="8"
-                    class="cmd-select" style="width: 100%; padding: 8px 12px;">
-            </div>
-
-            <button type="submit" class="btn-primary"
-                style="padding: 9px 18px; font-size: 13px; align-self: flex-start; margin-top: 6px;">
-                Update Password
-            </button>
-        </form>
-
-        <!-- Forgot Password Gap Disclosure -->
-        <div
-            style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-hairline); font-size: 12.5px; color: var(--text-dim); line-height: 1.5;">
-            <strong>Self-Service Password Reset:</strong> In accordance with local deployment rules, email-based
-            password reset ("Forgot Password") is currently disabled because an outbound SMTP relay is not provisioned
-            in this environment. Passwords can be changed above while signed in.
-        </div>
-    </section>
-
-    <!-- 5. DATA & PRIVACY PANE -->
-    <section id="tab-data" class="settings-pane card"
-        style="padding: 24px; {% if active_tab != 'data' %}display: none;{% endif %}">
-        <h2 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Data Sovereignty
-            &amp; Account Control</h2>
-        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 24px;">
-            Export all assessment telemetry or permanently purge your account and database records.
-        </p>
-
-        <!-- Export Data Block -->
-        <div
-            style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 18px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-            <div>
-                <strong style="color: var(--text-primary); font-size: 14px; display: block; margin-bottom: 2px;">Export Account Telemetry</strong>
-                <span style="color: var(--text-muted); font-size: 12.5px;">Download a complete JSON archive of all your
-                    historical scans, targets, and findings.</span>
-            </div>
-            <a href="{{ url_for('settings_export_archive') }}" class="btn-subtle"
-                style="padding: 8px 14px; font-size: 13px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                Export JSON Archive
-            </a>
-        </div>
-
-        <!-- Danger Zone: Delete Account -->
-        <div
-            style="border: 1px solid rgba(239,68,68,0.25); background: rgba(239,68,68,0.03); border-radius: var(--radius-sm); padding: 18px;">
-            <strong style="color: var(--sev-critical); font-size: 14px; display: block; margin-bottom: 4px;">Danger
-                Zone: Delete Account</strong>
-            <p style="color: var(--text-muted); font-size: 12.5px; line-height: 1.5; margin-bottom: 14px;">
-                Permanently deletes your user account, session records, and all historical scans. This action is
-                irreversible.
-            </p>
-
-            <form method="POST" action="{{ url_for('settings_delete_account_action') }}"
-                onsubmit="return confirm('Are you absolutely sure you want to permanently delete your account and all assessment records?');"
-                style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <input type="password" name="password" placeholder="Confirm password to delete" required
-                    class="cmd-select" style="padding: 8px 12px; min-width: 220px;">
-                <button type="submit" class="btn-primary"
-                    style="background: var(--sev-critical); border-color: var(--sev-critical); color: #fff; padding: 8px 14px; font-size: 13px;">
-                    Permanently Delete Account
+    <!-- Rebuilt Two-Column Settings Layout -->
+    <div class="settings-layout-grid">
+        <!-- Left Sidebar Navigation -->
+        <aside class="settings-sidebar" aria-label="Settings Sections">
+            <nav class="settings-nav-list" role="tablist">
+                <button type="button" class="settings-sidebar-link active" role="tab" aria-selected="true"
+                    data-tab="tab-profile">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span>Profile</span>
                 </button>
-            </form>
-        </div>
-    </section>
+                <button type="button" class="settings-sidebar-link" role="tab" aria-selected="false"
+                    data-tab="tab-appearance">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <span>Appearance</span>
+                </button>
+                <button type="button" class="settings-sidebar-link" role="tab" aria-selected="false"
+                    data-tab="tab-defaults">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path
+                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                        </path>
+                    </svg>
+                    <span>Scan defaults</span>
+                </button>
+                <button type="button" class="settings-sidebar-link" role="tab" aria-selected="false"
+                    data-tab="tab-password">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>Password</span>
+                </button>
+                <button type="button" class="settings-sidebar-link" role="tab" aria-selected="false"
+                    data-tab="tab-data">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Data &amp; privacy</span>
+                </button>
+            </nav>
+        </aside>
 
+        <!-- Right Content Cards Area -->
+        <main class="settings-content-area">
+            <!-- 1. PROFILE CARD -->
+            <section id="tab-profile" class="settings-section-card card" role="tabpanel" aria-label="Profile">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="settings-card-title">Account Profile</h2>
+                        <p class="settings-card-sub">Your authenticated operator identity and tenant isolation boundary.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="settings-form-grid"
+                    style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0;">
+                    <div>
+                        <label class="settings-field-label">Username</label>
+                        <div class="settings-read-box mono">{{ user.username }}</div>
+                    </div>
+                    <div>
+                        <label class="settings-field-label">Email address</label>
+                        <div class="settings-read-box mono">{{ user.email }}</div>
+                    </div>
+                </div>
+
+                <div class="settings-card-footer">
+                    <div style="font-size: 12px; color: var(--text-muted);">
+                        Created: <strong style="font-family: var(--font-mono); color: var(--text-primary);">{{
+                            user.created_at if user.created_at else 'Active' }}</strong> &bull; Isolation: <span
+                            style="color: var(--color-mint);">Single-tenant active</span>
+                    </div>
+                    <button type="button" class="btn-subtle"
+                        onclick="alert('Profile details are synchronized with your authentication tenant.')">
+                        Edit Profile
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. APPEARANCE CARD -->
+            <section id="tab-appearance" class="settings-section-card card" role="tabpanel" aria-label="Appearance"
+                style="display: none;">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="settings-card-title">Interface Appearance</h2>
+                        <p class="settings-card-sub">Choose your visual operating theme across all dashboards and
+                            reports.</p>
+                    </div>
+                </div>
+
+                <div class="theme-options-grid"
+                    style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 24px 0; max-width: 520px;">
+                    <button type="button" class="theme-card-option" id="theme-btn-dark" onclick="setAppTheme('dark')">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <strong style="color: #f8fafc; font-size: 14px;">Dark Ink</strong>
+                            <span class="theme-dot dark"></span>
+                        </div>
+                        <p style="font-size: 12px; color: #94a3b8; margin: 0;">Deep navy-black surfaces with signal mint
+                            accents.</p>
+                    </button>
+
+                    <button type="button" class="theme-card-option" id="theme-btn-light" onclick="setAppTheme('light')">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <strong style="color: #0f172a; font-size: 14px;">Clean Light</strong>
+                            <span class="theme-dot light"></span>
+                        </div>
+                        <p style="font-size: 12px; color: #64748b; margin: 0;">Crisp high-contrast canvas for daytime
+                            operations.</p>
+                    </button>
+                </div>
+
+                <div class="settings-card-footer">
+                    <span style="font-size: 12px; color: var(--text-muted);">Saved automatically to local preference
+                        storage.</span>
+                    <button type="button" class="btn-primary" onclick="alert('Appearance preferences saved.')">
+                        Save Appearance
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. SCAN DEFAULTS CARD -->
+            <section id="tab-defaults" class="settings-section-card card" role="tabpanel" aria-label="Scan Defaults"
+                style="display: none;">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="settings-card-title">Assessment Presets</h2>
+                        <p class="settings-card-sub">Configure default options applied when launching a new
+                            reconnaissance assessment.</p>
+                    </div>
+                </div>
+
+                <div class="settings-fields-stack"
+                    style="display: flex; flex-direction: column; gap: 18px; margin: 20px 0; max-width: 540px;">
+                    <div>
+                        <label for="pref-default-profile" class="settings-field-label">Default scan profile</label>
+                        <select id="pref-default-profile" class="cmd-select"
+                            style="width: 100%; padding: 10px 14px; font-size: 13.5px;">
+                            <option value="baseline" selected>Full Baseline (All 18 passive checks)</option>
+                            <option value="quick">Quick Check (Core transport and session checks)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="pref-default-timeout" class="settings-field-label">Default probe timeout</label>
+                        <select id="pref-default-timeout" class="cmd-select"
+                            style="width: 100%; padding: 10px 14px; font-size: 13.5px;">
+                            <option value="5">5 Seconds (Ultra fast)</option>
+                            <option value="10" selected>10 Seconds (Recommended)</option>
+                            <option value="30">30 Seconds (High latency endpoints)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-card-footer">
+                    <span style="font-size: 12px; color: var(--text-muted);">Applied automatically to new
+                        assessments.</span>
+                    <button type="button" class="btn-primary" onclick="saveScanDefaults()">
+                        Save Defaults
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4. PASSWORD CARD -->
+            <section id="tab-password" class="settings-section-card card" role="tabpanel" aria-label="Password"
+                style="display: none;">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="settings-card-title">Change Password</h2>
+                        <p class="settings-card-sub">Self-Service Password Reset: Update your account password with at
+                            least 8 characters.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('settings_view') }}"
+                    style="display: flex; flex-direction: column; gap: 16px; margin: 20px 0; max-width: 480px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="change_password">
+
+                    <div>
+                        <label for="current_password" class="settings-field-label">Current password</label>
+                        <input type="password" id="current_password" name="current_password" required class="cmd-select"
+                            style="width: 100%; padding: 10px 14px; font-size: 14px;">
+                    </div>
+
+                    <div>
+                        <label for="new_password" class="settings-field-label">New password (minimum 8
+                            characters)</label>
+                        <input type="password" id="new_password" name="new_password" required minlength="8"
+                            class="cmd-select" style="width: 100%; padding: 10px 14px; font-size: 14px;">
+                    </div>
+
+                    <div>
+                        <label for="confirm_password" class="settings-field-label">Confirm new password</label>
+                        <input type="password" id="confirm_password" name="confirm_password" required minlength="8"
+                            class="cmd-select" style="width: 100%; padding: 10px 14px; font-size: 14px;">
+                    </div>
+
+                    <div class="settings-card-footer" style="padding-top: 12px; border-top: none;">
+                        <span style="font-size: 12px; color: var(--text-muted);">Requires existing password
+                            confirmation.</span>
+                        <button type="submit" class="btn-primary">
+                            Update Password
+                        </button>
+                    </div>
+                </form>
+
+                <div
+                    style="padding-top: 16px; border-top: 1px solid var(--border-hairline); font-size: 12px; color: var(--text-dim); line-height: 1.5;">
+                    <strong>Self-Service Reset Notice:</strong> Outbound email password reset is disabled in
+                    self-contained local deployment. Authenticated operators change credentials above.
+                </div>
+            </section>
+
+            <!-- 5. DATA & PRIVACY CARD -->
+            <section id="tab-data" class="settings-section-card card" role="tabpanel" aria-label="Data &amp; Privacy"
+                style="display: none;">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="settings-card-title">Data Sovereignty &amp; Privacy</h2>
+                        <p class="settings-card-sub">Export your historical assessment telemetry or delete your local
+                            records.</p>
+                    </div>
+                </div>
+
+                <!-- Export Block -->
+                <div
+                    style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 20px; margin: 20px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div style="max-width: 440px;">
+                        <strong
+                            style="color: var(--text-primary); font-size: 14px; display: block; margin-bottom: 4px;">Export Account Telemetry</strong>
+                        <p style="color: var(--text-muted); font-size: 12.5px; margin: 0; line-height: 1.5;">Download a
+                            complete JSON export of all your targets, historical assessments, and findings.</p>
+                    </div>
+                    <a href="{{ url_for('settings_export_archive') }}" class="btn-subtle"
+                        style="padding: 10px 16px; font-size: 13px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Export JSON Archive
+                    </a>
+                </div>
+
+                <!-- Danger Zone -->
+                <div
+                    style="border: 1px solid rgba(239,68,68,0.25); background: rgba(239,68,68,0.03); border-radius: var(--radius-sm); padding: 20px;">
+                    <strong
+                        style="color: var(--sev-critical); font-size: 14px; display: block; margin-bottom: 6px;">Danger
+                        Zone: Delete Account</strong>
+                    <p style="color: var(--text-muted); font-size: 12.5px; line-height: 1.5; margin-bottom: 16px;">
+                        Permanently deletes your user credentials, scan history, target metrics, and database entries.
+                        This action cannot be undone.
+                    </p>
+
+                    <form method="POST" action="{{ url_for('settings_delete_account_action') }}"
+                        onsubmit="return confirm('Are you absolutely sure you want to permanently delete your account and all assessment records?');"
+                        style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="password" name="password" placeholder="Confirm password to delete" required
+                            class="cmd-select" style="padding: 9px 14px; min-width: 240px; font-size: 13.5px;">
+                        <button type="submit" class="btn-primary"
+                            style="background: var(--sev-critical); border-color: var(--sev-critical); color: #fff;">
+                            Permanently Delete Account
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
 </div>
+
+<style>
+    .settings-layout-grid {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 32px;
+        align-items: start;
+    }
+
+    .settings-sidebar {
+        background: var(--surface-card);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        padding: 12px;
+    }
+
+    .settings-nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .settings-sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 14px;
+        background: transparent;
+        border: none;
+        border-radius: var(--radius-sm);
+        color: var(--text-muted);
+        font-size: 13.5px;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .settings-sidebar-link:hover {
+        color: var(--text-primary);
+        background: var(--surface-raised);
+    }
+
+    .settings-sidebar-link.active {
+        color: var(--color-mint);
+        background: var(--color-mint-subtle);
+        font-weight: 600;
+    }
+
+    .settings-sidebar-link svg {
+        flex-shrink: 0;
+    }
+
+    .settings-section-card {
+        padding: 28px;
+    }
+
+    .settings-card-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 6px 0;
+    }
+
+    .settings-card-sub {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    .settings-field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+        font-family: var(--font-sans);
+    }
+
+    .settings-read-box {
+        font-size: 14px;
+        color: var(--text-primary);
+        padding: 10px 14px;
+        background: var(--surface-raised);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-xs);
+    }
+
+    .settings-card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 18px;
+        border-top: 1px solid var(--border-hairline);
+        margin-top: 20px;
+    }
+
+    .theme-card-option {
+        padding: 18px;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        background: var(--surface-raised);
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .theme-card-option:hover {
+        border-color: var(--color-mint);
+        transform: translateY(-1px);
+    }
+
+    .theme-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .theme-dot.dark {
+        background: var(--color-mint);
+    }
+
+    .theme-dot.light {
+        background: #059669;
+    }
+
+    @media (max-width: 820px) {
+        .settings-layout-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .settings-nav-list {
+            flex-direction: row;
+            overflow-x: auto;
+        }
+
+        .settings-sidebar-link {
+            white-space: nowrap;
+        }
+    }
+</style>
 {% endblock %}
 
 {% block scripts %}
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        var tabs = document.querySelectorAll('.settings-nav-tabs .report-tab-btn');
-        var panes = document.querySelectorAll('.settings-pane');
+        var navLinks = document.querySelectorAll('.settings-sidebar-link');
+        var sections = document.querySelectorAll('.settings-section-card');
 
-        tabs.forEach(function (btn) {
+        navLinks.forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var tabId = this.getAttribute('data-tab');
-                tabs.forEach(function (t) { t.classList.remove('active'); });
-                panes.forEach(function (p) { p.style.display = 'none'; });
+                navLinks.forEach(function (l) {
+                    l.classList.remove('active');
+                    l.setAttribute('aria-selected', 'false');
+                });
+                sections.forEach(function (s) { s.style.display = 'none'; });
 
                 this.classList.add('active');
-                var pane = document.getElementById(tabId);
-                if (pane) pane.style.display = 'block';
+                this.setAttribute('aria-selected', 'true');
+                var target = document.getElementById(tabId);
+                if (target) target.style.display = 'block';
             });
         });
     });
@@ -287,8 +512,12 @@
         localStorage.setItem('cyberrecon_theme', theme);
     }
 
-    function saveScanPref(key, value) {
-        localStorage.setItem('cyberrecon_pref_' + key, value);
+    function saveScanDefaults() {
+        var prof = document.getElementById('pref-default-profile').value;
+        var to = document.getElementById('pref-default-timeout').value;
+        localStorage.setItem('cyberrecon_pref_profile', prof);
+        localStorage.setItem('cyberrecon_pref_timeout', to);
+        alert('Scan defaults updated successfully.');
     }
 </script>
 {% endblock %}

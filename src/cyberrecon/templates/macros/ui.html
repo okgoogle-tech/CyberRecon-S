@@ -19,26 +19,26 @@
     <div class="posture-ring-center">
         <span class="posture-ring-grade">{{ grade }}</span>
         {% if show_label %}
-        <span class="posture-ring-score tabular">{{ safe_score }}<span style="font-size: 10px; opacity: 0.6;">/100</span></span>
+        <span class="posture-ring-score tabular">{{ safe_score }}<span style="font-size: 12px; opacity: 0.6;">/100</span></span>
         {% endif %}
     </div>
 </div>
 {% endmacro %}
 
-{% macro severity_badge(severity) %}
+{% macro severity_badge(severity, show_label=True) %}
 {% set sev_clean = (severity or 'Info')|string|trim|title %}
 {% if sev_clean == 'Critical' %}
-<span class="badge badge-critical" aria-label="Severity Critical">CRITICAL</span>
+<span class="badge badge-critical" aria-label="Severity Critical">CRITICAL{% if show_label %} <span class="badge-human-label">&bull; Fix now</span>{% endif %}</span>
 {% elif sev_clean == 'High' %}
-<span class="badge badge-high" aria-label="Severity High">HIGH</span>
+<span class="badge badge-high" aria-label="Severity High">HIGH{% if show_label %} <span class="badge-human-label">&bull; Fix now</span>{% endif %}</span>
 {% elif sev_clean == 'Medium' %}
-<span class="badge badge-medium" aria-label="Severity Medium">MEDIUM</span>
+<span class="badge badge-medium" aria-label="Severity Medium">MEDIUM{% if show_label %} <span class="badge-human-label">&bull; Fix soon</span>{% endif %}</span>
 {% elif sev_clean == 'Low' %}
-<span class="badge badge-low" aria-label="Severity Low">LOW</span>
+<span class="badge badge-low" aria-label="Severity Low">LOW{% if show_label %} <span class="badge-human-label">&bull; Fix when you can</span>{% endif %}</span>
 {% elif sev_clean == 'Pass' %}
 <span class="badge badge-pass" aria-label="Check Passed">PASS</span>
 {% else %}
-<span class="badge badge-info" aria-label="Severity Info">INFO</span>
+<span class="badge badge-info" aria-label="Severity Info">INFO{% if show_label %} <span class="badge-human-label">&bull; Good to know</span>{% endif %}</span>
 {% endif %}
 {% endmacro %}
 
@@ -59,7 +59,7 @@
 {% macro stat_tile(label, value, delta=None, subtext=None, href=None) %}
 <article class="card stat-tile" tabindex="0">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-        <span style="font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);">{{ label }}</span>
+        <span style="font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-muted);">{{ label }}</span>
         {% if delta is not none %}
         <span class="badge {% if delta >= 0 %}badge-pass{% else %}badge-critical{% endif %} tabular">
             {{ '+' if delta > 0 else '' }}{{ delta }}

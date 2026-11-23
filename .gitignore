@@ -36,6 +36,7 @@ data/*.db-wal
 # Backup / temporary files
 
 *.bak
+data/*.bak*
 *.tmp
 *.swp
 *~
@@ -53,3 +54,6 @@ Thumbs.db
 # Logs
 
 *.log
+# Review pack artifacts
+review_pack/
+review_pack.zip

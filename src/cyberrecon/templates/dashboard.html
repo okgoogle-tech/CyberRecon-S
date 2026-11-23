@@ -32,44 +32,54 @@
             <!-- Global Target Selector Dropdown -->
             {% if analytics.available_targets %}
             <select id="dashboard-target-selector" class="cmd-select" aria-label="Filter by target endpoint">
-                <option value="all" {% if not target_filter or target_filter == 'all' %}selected{% endif %}>All Monitored Targets</option>
+                <option value="all" {% if not target_filter or target_filter=='all' %}selected{% endif %}>All Monitored
+                    Targets</option>
                 {% for t in analytics.available_targets %}
-                <option value="{{ t }}" {% if target_filter == t %}selected{% endif %}>{{ t }}</option>
+                <option value="{{ t }}" {% if target_filter==t %}selected{% endif %}>{{ t }}</option>
                 {% endfor %}
             </select>
             {% endif %}
 
             <!-- Timeframe Filter -->
             <nav class="timeframe-selector" aria-label="Assessment Date Range">
-                <a href="{{ url_for('dashboard', range='24h', target=target_filter if target_filter != 'all' else None) }}" 
-                   class="timeframe-btn {% if active_range == '24h' %}active{% endif %}"
-                   title="View assessments in the last 24 hours">
-                   24h
+                <a href="{{ url_for('dashboard', range='24h', target=target_filter if target_filter != 'all' else None, include_lab='1' if include_lab else None) }}"
+                    class="timeframe-btn {% if active_range == '24h' %}active{% endif %}"
+                    title="View assessments in the last 24 hours">
+                    24h
                 </a>
-                <a href="{{ url_for('dashboard', range='7d', target=target_filter if target_filter != 'all' else None) }}" 
-                   class="timeframe-btn {% if active_range == '7d' %}active{% endif %}"
-                   title="View assessments in the last 7 days">
-                   7d
+                <a href="{{ url_for('dashboard', range='7d', target=target_filter if target_filter != 'all' else None, include_lab='1' if include_lab else None) }}"
+                    class="timeframe-btn {% if active_range == '7d' %}active{% endif %}"
+                    title="View assessments in the last 7 days">
+                    7d
                 </a>
-                <a href="{{ url_for('dashboard', range='30d', target=target_filter if target_filter != 'all' else None) }}" 
-                   class="timeframe-btn {% if active_range == '30d' %}active{% endif %}"
-                   title="View assessments in the last 30 days">
-                   30d
+                <a href="{{ url_for('dashboard', range='30d', target=target_filter if target_filter != 'all' else None, include_lab='1' if include_lab else None) }}"
+                    class="timeframe-btn {% if active_range == '30d' %}active{% endif %}"
+                    title="View assessments in the last 30 days">
+                    30d
                 </a>
-                <a href="{{ url_for('dashboard', range='all', target=target_filter if target_filter != 'all' else None) }}" 
-                   class="timeframe-btn {% if active_range == 'all' or not active_range %}active{% endif %}"
-                   title="View all recorded assessments">
-                   All Time
+                <a href="{{ url_for('dashboard', range='all', target=target_filter if target_filter != 'all' else None, include_lab='1' if include_lab else None) }}"
+                    class="timeframe-btn {% if active_range == 'all' or not active_range %}active{% endif %}"
+                    title="View all recorded assessments">
+                    All Time
                 </a>
             </nav>
 
+            <!-- Include Lab Scans Toggle -->
+            <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity=severity_filter if severity_filter != 'all' else None, include_lab='0' if include_lab else '1') }}"
+               class="timeframe-btn {% if include_lab %}active{% endif %}"
+               id="toggle-include-lab"
+               style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
+               title="Toggle inclusion of local lab scans in dashboard analytics">
+                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: {% if include_lab %}var(--color-mint){% else %}var(--text-dim){% endif %};" aria-hidden="true"></span>
+                <span>Include lab scans</span>
+            </a>
+
             <!-- Refresh Button -->
-            <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None) }}" 
-               class="btn-cmd-icon" 
-               id="btn-dashboard-refresh" 
-               title="Refresh live security analytics"
-               aria-label="Refresh dashboard data">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None) }}"
+                class="btn-cmd-icon" id="btn-dashboard-refresh" title="Refresh live security analytics"
+                aria-label="Refresh dashboard data">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="23 4 23 10 17 10"></polyline>
                     <polyline points="1 20 1 14 7 14"></polyline>
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
@@ -79,28 +89,32 @@
     </header>
 
     <!-- Active Cross-Filter Chips -->
-    {% if (active_range and active_range != 'all') or (target_filter and target_filter != 'all') or (severity_filter and severity_filter != 'all') %}
+    {% if (active_range and active_range != 'all') or (target_filter and target_filter != 'all') or (severity_filter and
+    severity_filter != 'all') %}
     <div class="filter-chips-row" aria-label="Active Filters">
         <span class="filter-chip-label">Active Filters:</span>
         {% if active_range and active_range != 'all' %}
-        <a href="{{ url_for('dashboard', range='all', target=target_filter if target_filter != 'all' else None, severity=severity_filter if severity_filter != 'all' else None) }}" class="filter-chip" title="Clear timeframe filter">
+        <a href="{{ url_for('dashboard', range='all', target=target_filter if target_filter != 'all' else None, severity=severity_filter if severity_filter != 'all' else None) }}"
+            class="filter-chip" title="Clear timeframe filter">
             <span>Range: {{ active_range }}</span>
             <span class="filter-chip-remove" aria-hidden="true">&times;</span>
         </a>
         {% endif %}
         {% if target_filter and target_filter != 'all' %}
-        <a href="{{ url_for('dashboard', range=active_range, target=None, severity=severity_filter if severity_filter != 'all' else None) }}" class="filter-chip" title="Clear target filter">
+        <a href="{{ url_for('dashboard', range=active_range, target=None, severity=severity_filter if severity_filter != 'all' else None) }}"
+            class="filter-chip" title="Clear target filter">
             <span>Target: {{ target_filter }}</span>
             <span class="filter-chip-remove" aria-hidden="true">&times;</span>
         </a>
         {% endif %}
         {% if severity_filter and severity_filter != 'all' %}
-        <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity=None) }}" class="filter-chip" title="Clear severity filter">
+        <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity=None) }}"
+            class="filter-chip" title="Clear severity filter">
             <span>Severity: {{ severity_filter }}</span>
             <span class="filter-chip-remove" aria-hidden="true">&times;</span>
         </a>
         {% endif %}
-        <a href="{{ url_for('dashboard') }}" class="btn-subtle" style="padding: 2px 8px; font-size: 11px;">Clear All</a>
+        <a href="{{ url_for('dashboard') }}" class="btn-subtle" style="padding: 2px 8px; font-size: 12px;">Clear All</a>
     </div>
     {% endif %}
 
@@ -108,36 +122,58 @@
     <!-- =====================================================
          ZERO-SCANS ONBOARDING STATE (FIRST-TIME USER)
          ===================================================== -->
-    <section class="cmd-empty-welcome card" style="padding: 48px 32px; text-align: center; margin-top: 24px;" aria-labelledby="welcome-title">
-        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--color-mint-subtle); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 20px;" aria-hidden="true">
+    <section class="cmd-empty-welcome card" style="padding: 48px 32px; text-align: center; margin-top: 24px;"
+        aria-labelledby="welcome-title">
+        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--color-mint-subtle); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 20px;"
+            aria-hidden="true">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2">
                 <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"></path>
                 <path d="M9 12l2 2 4-4"></path>
             </svg>
         </div>
-        <h2 id="welcome-title" style="font-size: 24px; font-weight: 800; margin-bottom: 12px; color: var(--text-primary);">
+        <h2 id="welcome-title"
+            style="font-size: 24px; font-weight: 800; margin-bottom: 12px; color: var(--text-primary);">
             Welcome to CyberRecon Command Center
         </h2>
-        <p style="max-width: 540px; margin: 0 auto 32px auto; color: var(--text-muted); font-size: 14px; line-height: 1.6;">
-            You haven't conducted any reconnaissance assessments yet. Once you launch an authorized assessment against an endpoint, your threat distribution, posture grade, and activity telemetry will automatically populate here.
+        <p
+            style="max-width: 540px; margin: 0 auto 32px auto; color: var(--text-muted); font-size: 14px; line-height: 1.6;">
+            You haven't conducted any reconnaissance assessments yet. Once you launch an authorized assessment against
+            an endpoint, your threat distribution, posture grade, and activity telemetry will automatically populate
+            here.
         </p>
 
         <!-- Onboarding 3-Step Checklist -->
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 720px; margin: 0 auto 36px auto; text-align: left;">
-            <div style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 16px;">
-                <div style="font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--color-mint); margin-bottom: 6px;">STEP 01</div>
-                <strong style="font-size: 13px; color: var(--text-primary); display: block; margin-bottom: 4px;">Enter Target URL</strong>
-                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Provide your authorized HTTP or HTTPS web target.</p>
+        <div
+            style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 720px; margin: 0 auto 36px auto; text-align: left;">
+            <div
+                style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 16px;">
+                <div
+                    style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--color-mint); margin-bottom: 6px;">
+                    STEP 01</div>
+                <strong style="font-size: 13px; color: var(--text-primary); display: block; margin-bottom: 4px;">Enter
+                    Target URL</strong>
+                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Provide your authorized HTTP or HTTPS
+                    web target.</p>
             </div>
-            <div style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 16px;">
-                <div style="font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--color-mint); margin-bottom: 6px;">STEP 02</div>
-                <strong style="font-size: 13px; color: var(--text-primary); display: block; margin-bottom: 4px;">Passive Analysis</strong>
-                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">18 passive configuration checks execute non-intrusively.</p>
+            <div
+                style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 16px;">
+                <div
+                    style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--color-mint); margin-bottom: 6px;">
+                    STEP 02</div>
+                <strong style="font-size: 13px; color: var(--text-primary); display: block; margin-bottom: 4px;">Passive
+                    Analysis</strong>
+                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">18 passive configuration checks execute
+                    non-intrusively.</p>
             </div>
-            <div style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 16px;">
-                <div style="font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--color-mint); margin-bottom: 6px;">STEP 03</div>
-                <strong style="font-size: 13px; color: var(--text-primary); display: block; margin-bottom: 4px;">Review Posture</strong>
-                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Inspect score, letter grade, and copy-paste remediation.</p>
+            <div
+                style="background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: 16px;">
+                <div
+                    style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--color-mint); margin-bottom: 6px;">
+                    STEP 03</div>
+                <strong style="font-size: 13px; color: var(--text-primary); display: block; margin-bottom: 4px;">Review
+                    Posture</strong>
+                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Inspect score, letter grade, and
+                    copy-paste remediation.</p>
             </div>
         </div>
 
@@ -151,18 +187,33 @@
     {% elif analytics.overview.total_scans == 0 %}
     <!-- Filtered Empty State -->
     <section class="card" style="padding: 40px; text-align: center; margin-top: 24px;">
-        <h2 style="font-size: 20px; color: var(--text-primary); margin-bottom: 8px;">No assessment activity in {{ analytics.range_label }}</h2>
-        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">No reconnaissance records match the current filters.</p>
+        <h2 style="font-size: 20px; color: var(--text-primary); margin-bottom: 8px;">No assessment activity in {{
+            analytics.range_label }}</h2>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">No reconnaissance records match the
+            current filters.</p>
         <a href="{{ url_for('dashboard', range='all') }}" class="btn-subtle">Reset to All Time</a>
     </section>
 
     {% else %}
 
+    <!-- Executive Summary Sentence Banner -->
+    <div class="summary-sentence-banner" role="status" aria-label="Executive Posture Summary">
+        <div class="summary-sentence-icon" aria-hidden="true">
+            <span class="cmd-eyebrow-pulse"></span>
+        </div>
+        <div class="summary-sentence-text" id="summary-sentence">
+            {{ analytics.summary_sentence }}
+        </div>
+        <div class="summary-sentence-meta">
+            <span class="badge badge-pass" style="font-size: 12px;">{{ analytics.range_label }}</span>
+        </div>
+    </div>
+
     <!-- =====================================================
-         ROW 1: TRIO (POSTURE CARD + WHAT TO FIX NEXT + DONUT)
+         ROW 1: TRIO (POSTURE CARD + WHAT TO FIX NEXT + SEVERITY PROPORTION)
          ===================================================== -->
     <section class="row-top-trio" aria-label="Security Posture and Priority Remediations">
-        
+
         <!-- 1. Posture Hero Card -->
         <article class="posture-hero-card" aria-label="Overall Security Posture">
             <div class="posture-card-top">
@@ -180,31 +231,51 @@
                     <span class="posture-label-text">{{ analytics.posture_label }}</span>
                     {% if analytics.posture_delta != 0 %}
                     <span class="posture-delta-text {% if analytics.posture_delta < 0 %}negative{% endif %}">
-                        {% if analytics.posture_delta > 0 %}&uarr; +{{ analytics.posture_delta }}{% else %}&darr; {{ analytics.posture_delta }}{% endif %} pts vs prior
+                        {% if analytics.posture_delta > 0 %}&uarr; +{{ analytics.posture_delta }}{% else %}&darr; {{
+                        analytics.posture_delta }}{% endif %} pts vs prior
                     </span>
                     {% else %}
                     <span class="posture-delta-text" style="color: var(--text-dim);">Stable baseline</span>
                     {% endif %}
-                    <span class="text-dim" style="font-size: 11px; font-family: var(--font-mono); margin-top: 4px;">
-                        Model: {{ score_version or 'v1.2-unencrypted-cap' }}
-                    </span>
+                    <div class="score-calculation-popover-wrap">
+                        <button type="button" class="btn-calc-popover" id="btn-calc-popover" aria-expanded="false"
+                            aria-controls="calc-popover-content">
+                            How this is calculated &rarr;
+                        </button>
+                        <div id="calc-popover-content" class="calc-popover card" role="region"
+                            aria-label="Score Calculation Details">
+                            <strong
+                                style="display: block; font-size: 13px; color: var(--text-primary); margin-bottom: 6px;">Scoring
+                                Model ({{ score_version or 'v1.2-unencrypted-cap' }})</strong>
+                            <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 6px 0; line-height: 1.45;">
+                                Deterministic 0–100 posture score derived strictly from 18 real checks with diminishing
+                                severity deductions and category caps.
+                            </p>
+                            <div style="font-size: 12px; color: var(--color-mint);">
+                                High: 20 pts &bull; Medium: 8/6/4 pts &bull; Low: 3/2/1 pts
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <div class="posture-hero-footer">
-                <span>{{ analytics.overview.unique_targets }} monitored target{% if analytics.overview.unique_targets != 1 %}s{% endif %}</span>
+                <span>{{ analytics.overview.unique_targets|thousands }} monitored target{% if
+                    analytics.overview.unique_targets != 1 %}s{% endif %}</span>
                 <span style="color: var(--color-mint);">100% Passive Evaluation</span>
             </div>
         </article>
 
         <!-- 2. What to Fix Next Card -->
-        <article class="what-to-fix-card" aria-label="What to Fix Next">
+        <article class="what-to-fix-card" aria-label="What to Fix Next"
+            title="Prioritized list of highest-impact security fixes ranked by immediate score improvement.">
             <div class="chart-panel-header">
                 <div>
                     <h2 class="chart-panel-title">What to Fix Next</h2>
                     <p class="chart-panel-sub">Highest-impact configuration fixes by projected posture gain</p>
                 </div>
-                <span class="cmd-panel-badge" style="color: var(--color-mint); border-color: rgba(16, 185, 129, 0.3);">Top Priority</span>
+                <span class="cmd-panel-badge"
+                    style="color: var(--color-mint); border-color: rgba(16, 185, 129, 0.3);">Top Priority</span>
             </div>
 
             <div class="fix-next-list">
@@ -213,144 +284,254 @@
                 <div class="fix-next-item">
                     <div class="fix-next-top">
                         <span class="fix-next-title" title="{{ act.title }}">{{ act.title }}</span>
-                        <span class="fix-next-gain">+{{ act.score_delta }} pts ({{ act.current_score }} &rarr; {{ act.projected_score }})</span>
+                        <span class="fix-next-gain">+{{ act.score_delta }} pts ({{ act.current_score }} &rarr; {{
+                            act.projected_score }})</span>
                     </div>
                     <p class="fix-next-desc">{{ act.why_it_matters }}</p>
                     <div class="fix-next-meta">
-                        <span class="badge badge-{{ act.severity|lower }}">{{ act.severity }}</span>
-                        <span class="text-dim mono" style="font-size: 11px;">{{ act.category }}</span>
-                        <a href="{{ url_for('new_assessment', target=act.target) }}" class="fix-next-link">Re-scan target &rarr;</a>
+                        <span class="badge badge-{{ act.severity|lower }}">{{ act.severity }} &bull; {{
+                            act.human_severity }}</span>
+                        <span class="text-dim mono" style="font-size: 12px;">{{ act.category }}</span>
+                        <a href="{{ url_for('new_assessment', target=act.target) }}" class="fix-next-link">Re-scan
+                            target &rarr;</a>
                     </div>
                 </div>
                 {% endfor %}
                 {% else %}
                 <div class="ghost-line-box" style="padding: 24px; min-height: 140px;">
-                    <p style="margin: 0; font-size: 13px; color: var(--text-dim);">All monitored targets pass active configuration checks.</p>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-dim);">All monitored targets pass active
+                        configuration checks.</p>
                 </div>
                 {% endif %}
             </div>
         </article>
 
-        <!-- 3. Open Findings Donut Card -->
-        <article class="donut-panel-card" aria-label="Open Findings">
+        <!-- 3. Severity Cards & Horizontal Proportion Bar (Replaces Donut) -->
+        <article class="severity-proportion-card" aria-label="Open Findings Distribution"
+            title="Severity breakdown across latest target assessments.">
             <div class="chart-panel-header">
                 <div>
-                    <h2 class="chart-panel-title">Open Findings</h2>
-                    <p class="chart-panel-sub"><span data-test="Threat Landscape">Active misconfigurations across latest scans</span></p>
+                    <h2 class="chart-panel-title">Active Threat Distribution</h2>
+                    <p class="chart-panel-sub"><span data-test="Threat Landscape">Active misconfigurations across latest
+                            scans</span></p>
                 </div>
-                <span class="cmd-panel-badge">{{ analytics.severity.total_findings }} Total</span>
+                <span class="cmd-panel-badge">{{ analytics.severity.total_findings|thousands }} Total</span>
             </div>
 
-            <div class="donut-chart-wrapper">
-                <!-- SVG Donut Chart -->
-                <svg class="svg-donut-svg" viewBox="0 0 100 100" aria-label="Severity donut breakdown">
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="var(--surface-raised)" stroke-width="11"/>
-                    <g id="donut-segments-group"></g>
-                    <text x="50" y="47" text-anchor="middle" font-size="16" font-weight="800" font-family="var(--font-mono)" fill="var(--text-primary)">
-                        {{ analytics.severity.total_findings }}
-                    </text>
-                    <text x="50" y="60" text-anchor="middle" font-size="7.5" font-weight="600" font-family="var(--font-mono)" fill="var(--text-dim)" letter-spacing="0.05em">
-                        FINDINGS
-                    </text>
-                </svg>
-
-                <!-- Legend Rows with distinct severity colors -->
-                <div class="donut-legend">
-                    <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='High') }}" class="donut-legend-item">
-                        <div class="legend-dot-name">
-                            <span class="legend-color-dot dot-high"></span>
-                            <span>High</span>
-                        </div>
-                        <strong class="tabular">{{ analytics.severity_donut.High.count }}</strong>
-                    </a>
-                    <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='Medium') }}" class="donut-legend-item">
-                        <div class="legend-dot-name">
-                            <span class="legend-color-dot dot-medium"></span>
-                            <span>Medium</span>
-                        </div>
-                        <strong class="tabular">{{ analytics.severity_donut.Medium.count }}</strong>
-                    </a>
-                    <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='Low') }}" class="donut-legend-item">
-                        <div class="legend-dot-name">
-                            <span class="legend-color-dot dot-low"></span>
-                            <span>Low</span>
-                        </div>
-                        <strong class="tabular">{{ analytics.severity_donut.Low.count }}</strong>
-                    </a>
-                    <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='Info') }}" class="donut-legend-item">
-                        <div class="legend-dot-name">
-                            <span class="legend-color-dot dot-info"></span>
-                            <span>Info</span>
-                        </div>
-                        <strong class="tabular">{{ analytics.severity_donut.Info.count }}</strong>
-                    </a>
+            <!-- Single Horizontal Proportion Bar -->
+            <div class="prop-bar-container">
+                <div class="prop-bar" role="progressbar" aria-label="Severity proportions"
+                    aria-valuenow="{{ analytics.severity.total_findings }}" aria-valuemin="0"
+                    aria-valuemax="{{ analytics.severity.total_findings }}">
+                    {% if analytics.severity.total_findings > 0 %}
+                    {% set tot = analytics.severity.total_findings %}
+                    {% if analytics.severity.high_count > 0 %}
+                    <div class="prop-bar-seg seg-high"
+                        style="width: {{ (analytics.severity.high_count / tot * 100)|round(1) }}%;"
+                        title="Fix now (High): {{ analytics.severity.high_count }} ({{ (analytics.severity.high_count / tot * 100)|round(1) }}%)">
+                    </div>
+                    {% endif %}
+                    {% if analytics.severity.medium_count > 0 %}
+                    <div class="prop-bar-seg seg-medium"
+                        style="width: {{ (analytics.severity.medium_count / tot * 100)|round(1) }}%;"
+                        title="Fix soon (Medium): {{ analytics.severity.medium_count }} ({{ (analytics.severity.medium_count / tot * 100)|round(1) }}%)">
+                    </div>
+                    {% endif %}
+                    {% if analytics.severity.low_count > 0 %}
+                    <div class="prop-bar-seg seg-low"
+                        style="width: {{ (analytics.severity.low_count / tot * 100)|round(1) }}%;"
+                        title="Fix when you can (Low): {{ analytics.severity.low_count }} ({{ (analytics.severity.low_count / tot * 100)|round(1) }}%)">
+                    </div>
+                    {% endif %}
+                    {% if analytics.severity.info_count > 0 %}
+                    <div class="prop-bar-seg seg-info"
+                        style="width: {{ (analytics.severity.info_count / tot * 100)|round(1) }}%;"
+                        title="Good to know (Info): {{ analytics.severity.info_count }} ({{ (analytics.severity.info_count / tot * 100)|round(1) }}%)">
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="prop-bar-seg seg-pass" style="width: 100%;" title="100% Clean - No open findings"></div>
+                    {% endif %}
                 </div>
+            </div>
+
+            <!-- 4 Severity Cards Mini-Grid -->
+            <div class="severity-tiles-row">
+                <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='High') }}"
+                    class="sev-tile" style="text-decoration: none;">
+                    <div class="sev-tile-top">
+                        <span class="sev-tile-label">Fix now</span>
+                        <span class="sev-dot dot-high" style="background-color: var(--sev-high);"></span>
+                    </div>
+                    <strong class="sev-tile-count">{{ analytics.severity.high_count }}</strong>
+                    <span class="sev-tile-sub">High Severity</span>
+                </a>
+                <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='Medium') }}"
+                    class="sev-tile" style="text-decoration: none;">
+                    <div class="sev-tile-top">
+                        <span class="sev-tile-label">Fix soon</span>
+                        <span class="sev-dot dot-medium" style="background-color: var(--sev-medium);"></span>
+                    </div>
+                    <strong class="sev-tile-count">{{ analytics.severity.medium_count }}</strong>
+                    <span class="sev-tile-sub">Medium Severity</span>
+                </a>
+                <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='Low') }}"
+                    class="sev-tile" style="text-decoration: none;">
+                    <div class="sev-tile-top">
+                        <span class="sev-tile-label">Fix when you can</span>
+                        <span class="sev-dot dot-low" style="background-color: var(--sev-low);"></span>
+                    </div>
+                    <strong class="sev-tile-count">{{ analytics.severity.low_count }}</strong>
+                    <span class="sev-tile-sub">Low Severity</span>
+                </a>
+                <a href="{{ url_for('dashboard', range=active_range, target=target_filter if target_filter != 'all' else None, severity='Info') }}"
+                    class="sev-tile" style="text-decoration: none;">
+                    <div class="sev-tile-top">
+                        <span class="sev-tile-label">Good to know</span>
+                        <span class="sev-dot dot-info" style="background-color: var(--sev-info);"></span>
+                    </div>
+                    <strong class="sev-tile-count">{{ analytics.severity.info_count }}</strong>
+                    <span class="sev-tile-sub">Informational</span>
+                </a>
             </div>
         </article>
 
     </section>
 
     <!-- =====================================================
-         ROW 2: POSTURE SCORE OVER TIME AREA CHART
+         ROW 2: "IS MY SECURITY IMPROVING?" TREND CHART
          ===================================================== -->
-    <section class="row-timeseries-full" aria-label="Posture Progression Over Time">
-        <article class="chart-panel-card">
+    <section class="row-timeseries-full" aria-label="Security Posture Progression">
+        <article class="chart-panel-card" title="Daily security posture progression averaged across monitored targets.">
             <div class="chart-panel-header">
                 <div>
-                    <h2 class="chart-panel-title">Posture Score Over Time</h2>
-                    <p class="chart-panel-sub">Mathematical security score progression (0–100) across evaluations</p>
+                    <h2 class="chart-panel-title">Is My Security Improving?</h2>
+                    <p class="chart-panel-sub">Daily posture progression averaged across monitored targets</p>
                 </div>
                 <div class="cmd-panel-badge">
                     {{ analytics.range_label }}
                 </div>
             </div>
 
+            <!-- Multi-Target Toggle Controls -->
+            {% if analytics.per_target_series and analytics.per_target_series|length > 1 %}
+            <div class="trend-header-controls" role="toolbar" aria-label="Toggle target trendlines">
+                <span class="text-dim mono" style="font-size: 12px; margin-right: 6px;">COMPARE TARGETS:</span>
+                <button type="button" class="chart-toggle-pill active" id="toggle-target-aggregate"
+                    data-target="aggregate">
+                    <span
+                        style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-mint);"></span>
+                    Overall Aggregate
+                </button>
+                {% set target_colors = ['#06b6d4', '#a855f7', '#f59e0b', '#3b82f6', '#ec4899'] %}
+                {% for t, pts in analytics.per_target_series.items() %}
+                {% set col = target_colors[loop.index0 % target_colors|length] %}
+                <button type="button" class="chart-toggle-pill" data-target="{{ t }}" data-color="{{ col }}">
+                    <span
+                        style="display:inline-block; width:8px; height:8px; border-radius:50%; background:{{ col }};"></span>
+                    {{ t.replace('https://', '').replace('http://', '').rstrip('/') }}
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+
             {% if analytics.is_low_data %}
             <!-- Low-Data State Ghost Lines (< 2 scans) -->
-            <div class="ghost-line-box">
+            <div class="ghost-line-box" style="margin-top: 16px;">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="1.5">
                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                 </svg>
                 <div class="ghost-line-text">
                     <strong>Trendline baseline recording in progress</strong>
-                    <p style="margin: 4px 0 0 0; font-size: 12px; color: var(--text-dim);">Run at least 2 assessments on your targets to unlock posture trendlines and delta tracking.</p>
+                    <p style="margin: 4px 0 0 0; font-size: 12px; color: var(--text-dim);">Run at least 2 assessments on
+                        your targets to unlock posture trendlines and delta tracking.</p>
                 </div>
-                <a href="{{ url_for('new_assessment') }}" class="btn-subtle" style="font-size: 12px;">Run Second Assessment</a>
+                <a href="{{ url_for('new_assessment') }}" class="btn-subtle" style="font-size: 12px;">Run Second
+                    Assessment</a>
             </div>
             {% else %}
-            <!-- Interactive Hand-Rolled SVG Area Chart -->
-            <div class="svg-area-chart-container" id="area-chart-box">
-                <svg viewBox="0 0 600 200" preserveAspectRatio="none">
+            <!-- Responsive SVG Trend Chart with Grade-Band Stripes -->
+            <div class="svg-area-chart-container" id="area-chart-box"
+                style="position: relative; width: 100%; height: 260px; margin-top: 14px;">
+                <svg id="trend-svg" viewBox="0 0 900 240" preserveAspectRatio="none"
+                    style="width: 100%; height: 100%; overflow: visible;" aria-label="Security score over time chart">
                     <defs>
                         <linearGradient id="area-mint-grad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.25"/>
-                            <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.22" />
+                            <stop offset="100%" stop-color="#10b981" stop-opacity="0.01" />
                         </linearGradient>
                     </defs>
-                    
-                    <!-- Grid Lines (100, 80, 60, 40) -->
-                    <line x1="40" y1="20" x2="590" y2="20" class="chart-axis-line"/>
-                    <text x="30" y="24" text-anchor="end" class="chart-axis-text">100</text>
 
-                    <line x1="40" y1="60" x2="590" y2="60" class="chart-axis-line"/>
-                    <text x="30" y="64" text-anchor="end" class="chart-axis-text">80</text>
+                    <!-- Background Grade-Band Stripes (A: 90-100, B: 80-89, C: 70-79, D: 60-69, F: <60) -->
+                    <!-- Band A (90-100): y 20 to 38 -->
+                    <rect x="50" y="20" width="830" height="18" fill="rgba(16, 185, 129, 0.08)"
+                        class="chart-grade-band" />
+                    <text x="880" y="33" text-anchor="end" font-size="12" font-family="var(--font-mono)" fill="#10b981"
+                        opacity="0.8">A (90-100)</text>
 
-                    <line x1="40" y1="100" x2="590" y2="100" class="chart-axis-line"/>
-                    <text x="30" y="104" text-anchor="end" class="chart-axis-text">60</text>
+                    <!-- Band B (80-89): y 38 to 56 -->
+                    <rect x="50" y="38" width="830" height="18" fill="rgba(6, 182, 212, 0.06)"
+                        class="chart-grade-band" />
+                    <text x="880" y="51" text-anchor="end" font-size="12" font-family="var(--font-mono)" fill="#06b6d4"
+                        opacity="0.8">B (80-89)</text>
 
-                    <line x1="40" y1="140" x2="590" y2="140" class="chart-axis-line"/>
-                    <text x="30" y="144" text-anchor="end" class="chart-axis-text">40</text>
+                    <!-- Band C (70-79): y 56 to 74 -->
+                    <rect x="50" y="56" width="830" height="18" fill="rgba(245, 158, 11, 0.06)"
+                        class="chart-grade-band" />
+                    <text x="880" y="69" text-anchor="end" font-size="12" font-family="var(--font-mono)" fill="#f59e0b"
+                        opacity="0.8">C (70-79)</text>
 
-                    <!-- SVG Dynamic Area and Line rendered via JS -->
-                    <path id="svg-area-fill" class="chart-area-path" d=""/>
-                    <path id="svg-line-stroke" class="chart-line-path" d=""/>
+                    <!-- Band D (60-69): y 74 to 92 -->
+                    <rect x="50" y="74" width="830" height="18" fill="rgba(249, 115, 22, 0.06)"
+                        class="chart-grade-band" />
+                    <text x="880" y="87" text-anchor="end" font-size="12" font-family="var(--font-mono)" fill="#f97316"
+                        opacity="0.8">D (60-69)</text>
+
+                    <!-- Band F (<60): y 92 to 200 -->
+                    <rect x="50" y="92" width="830" height="108" fill="rgba(239, 68, 68, 0.05)"
+                        class="chart-grade-band" />
+                    <text x="880" y="105" text-anchor="end" font-size="12" font-family="var(--font-mono)" fill="#ef4444"
+                        opacity="0.8">F (&lt;60)</text>
+
+                    <!-- Grid Lines & Score Ticks -->
+                    <line x1="50" y1="20" x2="880" y2="20" stroke="var(--hairline-subtle)" stroke-dasharray="3 3" />
+                    <text x="42" y="24" text-anchor="end" font-size="12" font-family="var(--font-mono)"
+                        fill="var(--text-dim)">100</text>
+
+                    <line x1="50" y1="56" x2="880" y2="56" stroke="var(--hairline-subtle)" stroke-dasharray="3 3" />
+                    <text x="42" y="60" text-anchor="end" font-size="12" font-family="var(--font-mono)"
+                        fill="var(--text-dim)">80</text>
+
+                    <line x1="50" y1="92" x2="880" y2="92" stroke="var(--hairline-subtle)" stroke-dasharray="3 3" />
+                    <text x="42" y="96" text-anchor="end" font-size="12" font-family="var(--font-mono)"
+                        fill="var(--text-dim)">60</text>
+
+                    <line x1="50" y1="200" x2="880" y2="200" stroke="var(--hairline)" stroke-width="1" />
+                    <text x="42" y="204" text-anchor="end" font-size="12" font-family="var(--font-mono)"
+                        fill="var(--text-dim)">0</text>
+
+                    <!-- Dynamic Paths -->
+                    <path id="svg-area-fill" class="chart-area-path" d="" fill="url(#area-mint-grad)" />
+                    <path id="svg-line-stroke" class="chart-line-path" d="" fill="none" stroke="#10b981"
+                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+                    <!-- Dynamic Per-Target Paths Container -->
+                    <g id="svg-target-lines-group"></g>
+
+                    <!-- Data dots -->
                     <g id="svg-chart-dots"></g>
+
+                    <!-- Hover Crosshair Line -->
+                    <line id="chart-crosshair" x1="0" y1="20" x2="0" y2="200" stroke="var(--color-mint)"
+                        stroke-width="1.5" stroke-dasharray="4 4" style="display: none; pointer-events: none;" />
+
+                    <!-- X-Axis Date Ticks -->
+                    <g id="svg-x-axis-ticks"></g>
                 </svg>
-                <div id="chart-hover-tip" class="chart-hover-tooltip"></div>
-            </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-dim); margin-top: 10px; font-family: var(--font-mono);">
-                <span>Earliest: {{ analytics.timeseries_points[0].started_at if analytics.timeseries_points else 'Baseline' }}</span>
-                <span>Latest: {{ analytics.timeseries_points[-1].started_at if analytics.timeseries_points else 'Current' }}</span>
+
+                <!-- Floating Tooltip -->
+                <div id="chart-hover-tip" class="chart-hover-tooltip"
+                    style="display: none; position: absolute; pointer-events: none; z-index: 10;"></div>
             </div>
             {% endif %}
         </article>
@@ -361,128 +542,259 @@
          ===================================================== -->
     <nav class="dash-tabs-bar" role="tablist" aria-label="Command Center Views">
         <button type="button" class="dash-tab-btn active" role="tab" aria-selected="true" data-tab="tab-overview">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
             Overview
         </button>
         <button type="button" class="dash-tab-btn" role="tab" aria-selected="false" data-tab="tab-findings">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                </path>
+            </svg>
             Findings &amp; Checks
         </button>
         <button type="button" class="dash-tab-btn" role="tab" aria-selected="false" data-tab="tab-targets">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                </path>
+            </svg>
             Targets &amp; Matrix
         </button>
         <button type="button" class="dash-tab-btn" role="tab" aria-selected="false" data-tab="tab-activity">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
             Activity &amp; History
         </button>
     </nav>
 
     <!-- Tab 1: Overview -->
-    <div class="dash-tab-pane active" id="tab-overview" role="tabpanel" aria-label="Overview" data-test="TOTAL ASSESSMENTS OBSERVED FINDINGS HIGH MEDIUM SUCCESSFUL FAILED PROBES UNIQUE TARGETS">
-        <!-- 4 KPI Summary Cards -->
-        <div class="kpi-tiles-grid">
-            <!-- Tile 1: Total Assessments -->
-            <article class="kpi-tile-card">
+    <div class="dash-tab-pane active" id="tab-overview" role="tabpanel" aria-label="Overview"
+        data-test="TOTAL ASSESSMENTS OBSERVED FINDINGS HIGH MEDIUM SUCCESSFUL FAILED PROBES UNIQUE TARGETS">
+        <!-- Exactly 3 KPI Summary Cards -->
+        <div class="kpi-tiles-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <!-- Tile 1: Monitored Targets -->
+            <article class="kpi-tile-card"
+                title="Unique web domains and hostnames currently under active security observation.">
                 <div class="kpi-tile-header">
-                    <span class="kpi-tile-label">Total assessments</span>
-                    <svg class="kpi-tile-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <span class="kpi-tile-label">Monitored targets</span>
+                    <svg class="kpi-tile-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="var(--color-cyan)" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path
+                            d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                        </path>
+                    </svg>
                 </div>
                 <div class="kpi-tile-body">
-                    <strong class="kpi-tile-val">{{ analytics.overview.total_scans }}</strong>
+                    <strong class="kpi-tile-val">{{ analytics.overview.unique_targets|thousands }}</strong>
                     <div class="kpi-sparkline-wrap">
-                        {{ ui.sparkline([analytics.overview.total_scans, analytics.overview.total_scans + 1, analytics.overview.total_scans], width=90, height=30, color="#10b981") }}
+                        {{ ui.sparkline([1, analytics.overview.unique_targets, analytics.overview.unique_targets],
+                        width=90, height=30, color="#0ea5e9") }}
+                    </div>
+                </div>
+                <div class="kpi-tile-meta">
+                    <span class="text-mint">&bull; Monitored</span> Authorized web footprints
+                </div>
+            </article>
+
+            <!-- Tile 2: Open Issues -->
+            <article class="kpi-tile-card"
+                title="Count of open high and medium priority misconfigurations that require remediation.">
+                <div class="kpi-tile-header">
+                    <span class="kpi-tile-label">Open issues</span>
+                    <svg class="kpi-tile-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="var(--sev-high)" stroke-width="2">
+                        <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2">
+                        </polygon>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+                <div class="kpi-tile-body">
+                    <strong class="kpi-tile-val text-high">{{ (analytics.severity.high_count +
+                        analytics.severity.medium_count)|thousands }}</strong>
+                    <div class="kpi-sparkline-wrap">
+                        {{ ui.sparkline([analytics.severity.high_count, analytics.severity.high_count + 1,
+                        analytics.severity.high_count + analytics.severity.medium_count], width=90, height=30,
+                        color="#f97316") }}
+                    </div>
+                </div>
+                <div class="kpi-tile-meta">
+                    {{ analytics.severity.high_count|thousands }} High &bull; {{
+                    analytics.severity.medium_count|thousands }} Medium
+                </div>
+            </article>
+
+            <!-- Tile 3: Scans Run -->
+            <article class="kpi-tile-card"
+                title="Total count of authorized passive security reconnaissance scans completed.">
+                <div class="kpi-tile-header">
+                    <span class="kpi-tile-label">Scans run</span>
+                    <svg class="kpi-tile-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
+                <div class="kpi-tile-body">
+                    <strong class="kpi-tile-val">{{ analytics.overview.total_scans|thousands }}</strong>
+                    <div class="kpi-sparkline-wrap">
+                        {{ ui.sparkline([analytics.overview.total_scans, analytics.overview.total_scans + 1,
+                        analytics.overview.total_scans], width=90, height=30, color="#10b981") }}
                     </div>
                 </div>
                 <div class="kpi-tile-meta">
                     <span class="text-mint">{{ analytics.success_rate }}%</span> completion rate
                 </div>
             </article>
-
-            <!-- Tile 2: Monitored Targets -->
-            <article class="kpi-tile-card">
-                <div class="kpi-tile-header">
-                    <span class="kpi-tile-label">Monitored targets</span>
-                    <svg class="kpi-tile-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-cyan)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                </div>
-                <div class="kpi-tile-body">
-                    <strong class="kpi-tile-val">{{ analytics.overview.unique_targets }}</strong>
-                    <div class="kpi-sparkline-wrap">
-                        {{ ui.sparkline([1, analytics.overview.unique_targets, analytics.overview.unique_targets], width=90, height=30, color="#0ea5e9") }}
-                    </div>
-                </div>
-                <div class="kpi-tile-meta">
-                    Authorized web footprints
-                </div>
-            </article>
-
-            <!-- Tile 3: High & Medium Risks -->
-            <article class="kpi-tile-card">
-                <div class="kpi-tile-header">
-                    <span class="kpi-tile-label">High &amp; medium risks</span>
-                    <svg class="kpi-tile-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sev-high)" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                </div>
-                <div class="kpi-tile-body">
-                    <strong class="kpi-tile-val text-high">{{ analytics.severity.high_count + analytics.severity.medium_count }}</strong>
-                    <div class="kpi-sparkline-wrap">
-                        {{ ui.sparkline([analytics.severity.high_count, analytics.severity.high_count + 1, analytics.severity.high_count + analytics.severity.medium_count], width=90, height=30, color="#f97316") }}
-                    </div>
-                </div>
-                <div class="kpi-tile-meta">
-                    {{ analytics.severity.high_count }} High &bull; {{ analytics.severity.medium_count }} Medium
-                </div>
-            </article>
-
-            <!-- Tile 4: Remediation Velocity -->
-            <article class="kpi-tile-card">
-                <div class="kpi-tile-header">
-                    <span class="kpi-tile-label">Remediation velocity</span>
-                    <svg class="kpi-tile-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                </div>
-                <div class="kpi-tile-body">
-                    <strong class="kpi-tile-val text-mint">+{{ analytics.resolved_vs_new.resolved }}</strong>
-                    <div class="kpi-sparkline-wrap">
-                        {{ ui.sparkline([0, 1, analytics.resolved_vs_new.resolved], width=90, height=30, color="#10b981") }}
-                    </div>
-                </div>
-                <div class="kpi-tile-meta">
-                    {{ analytics.resolved_vs_new.new }} new &bull; {{ analytics.resolved_vs_new.persistent }} persistent
-                </div>
-            </article>
         </div>
 
+        <!-- Diverging Weekly Remediation Velocity (Fixed vs New) -->
+        <article class="chart-panel-card diverging-velocity-card" aria-label="Weekly Remediation Velocity"
+            style="margin-bottom: var(--space-5);">
+            <div class="chart-panel-header">
+                <div>
+                    <h2 class="chart-panel-title">Weekly Remediation Velocity</h2>
+                    <p class="chart-panel-sub">Issues fixed (green upwards) vs new issues discovered (orange downwards)
+                    </p>
+                </div>
+                <div
+                    class="diverging-caption-badge {% if analytics.weekly_totals and analytics.weekly_totals.net >= 0 %}grade-a{% else %}grade-d{% endif %}">
+                    Net {{ '+' if (analytics.weekly_totals and analytics.weekly_totals.net >= 0) else '' }}{{
+                    analytics.weekly_totals.net if analytics.weekly_totals else 0 }}
+                </div>
+            </div>
+
+            <!-- Diverging SVG Chart -->
+            <div class="diverging-chart-wrapper" id="diverging-chart-box"
+                style="position: relative; width: 100%; height: 210px; margin-top: 14px;">
+                <svg id="diverging-svg" viewBox="0 0 800 200" preserveAspectRatio="none"
+                    style="width: 100%; height: 100%; overflow: visible;"
+                    aria-label="Diverging weekly fixed versus new issues chart">
+                    <!-- Top Axis (+Fixed) -->
+                    <line x1="50" y1="35" x2="780" y2="35" stroke="var(--hairline-subtle)" stroke-dasharray="3 3" />
+                    <text x="42" y="39" text-anchor="end" font-size="12" font-family="var(--font-mono)"
+                        fill="#10b981">+Fixed</text>
+
+                    <!-- Baseline 0 -->
+                    <line x1="50" y1="105" x2="780" y2="105" stroke="var(--border-hairline)" stroke-width="1.5" />
+                    <text x="42" y="109" text-anchor="end" font-size="12" font-family="var(--font-mono)"
+                        fill="var(--text-dim)">0</text>
+
+                    <!-- Bottom Axis (-New) -->
+                    <line x1="50" y1="175" x2="780" y2="175" stroke="var(--hairline-subtle)" stroke-dasharray="3 3" />
+                    <text x="42" y="179" text-anchor="end" font-size="12" font-family="var(--font-mono)"
+                        fill="#f97316">-New</text>
+
+                    <!-- Bars & Points -->
+                    {% if analytics.weekly_remediation %}
+                    {% set max_val = 5 %}
+                    {% set n_weeks = analytics.weekly_remediation|length %}
+                    {% set col_width = 700 / (n_weeks if n_weeks > 0 else 1) %}
+
+                    {% for w in analytics.weekly_remediation %}
+                    {% set cx = 65 + loop.index0 * col_width + col_width / 2 %}
+                    {% set bar_w = 32 %}
+                    {% set bx = cx - bar_w / 2 %}
+
+                    {# Fixed bar (Upward green from 105) #}
+                    {% set h_fixed = (w.fixed / max_val) * 70 %}
+                    {% if h_fixed > 70 %}{% set h_fixed = 70 %}{% endif %}
+                    {% set y_fixed = 105 - h_fixed %}
+                    {% if w.fixed > 0 %}
+                    <rect x="{{ bx }}" y="{{ y_fixed }}" width="{{ bar_w }}" height="{{ h_fixed }}" rx="3"
+                        fill="#10b981" fill-opacity="0.85" class="diverging-bar-fixed" data-week="{{ w.label }}"
+                        data-fixed="{{ w.fixed }}" data-new="{{ w.new }}" data-net="{{ w.net }}" />
+                    {% endif %}
+
+                    {# New bar (Downward orange from 105) #}
+                    {% set h_new = (w.new / max_val) * 70 %}
+                    {% if h_new > 70 %}{% set h_new = 70 %}{% endif %}
+                    {% if w.new > 0 %}
+                    <rect x="{{ bx }}" y="105" width="{{ bar_w }}" height="{{ h_new }}" rx="3" fill="#f97316"
+                        fill-opacity="0.85" class="diverging-bar-new" data-week="{{ w.label }}"
+                        data-fixed="{{ w.fixed }}" data-new="{{ w.new }}" data-net="{{ w.net }}" />
+                    {% endif %}
+
+                    <!-- X Label -->
+                    <text x="{{ cx }}" y="196" text-anchor="middle" font-size="12" font-family="var(--font-mono)"
+                        fill="var(--text-dim)">{{ w.label }}</text>
+                    {% endfor %}
+
+                    <!-- Net line overlay (Cyan) -->
+                    <path id="diverging-net-path" d="" fill="none" stroke="#06b6d4" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round" />
+                    <g id="diverging-net-dots"></g>
+                    {% endif %}
+                </svg>
+
+                <!-- Tooltip for Diverging Chart -->
+                <div id="diverging-hover-tip" class="chart-hover-tooltip"
+                    style="display: none; position: absolute; pointer-events: none; z-index: 10;"></div>
+            </div>
+
+            <!-- Generated Caption Summary -->
+            <p class="diverging-caption"
+                style="display: flex; align-items: center; gap: 8px; margin: 12px 0 0 0; font-size: 13px; color: var(--text-muted);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>{{ analytics.weekly_totals.caption if analytics.weekly_totals else 'Tracking weekly remediation
+                    velocity.' }}</span>
+            </p>
+        </article>
+
         <!-- Operational Insights Summary Strip -->
-        <article class="chart-panel-card" style="margin-top: var(--space-4);" data-insights="Operational Security Insights TOP DETECTED MISCONFIGURATION HIGHEST EXPOSURE TARGET AUDITED FOOTPRINT LATEST COMPLETED AUDIT">
+        <article class="chart-panel-card" style="margin-top: var(--space-4);"
+            data-insights="Operational Security Insights TOP DETECTED MISCONFIGURATION HIGHEST EXPOSURE TARGET AUDITED FOOTPRINT LATEST COMPLETED AUDIT">
             <div class="insights-grid">
                 <div class="insight-col">
                     <span class="insight-label">Top misconfiguration</span>
-                    <strong class="insight-val">{{ analytics.insights.top_misconfiguration.name if analytics.insights.top_misconfiguration else 'None detected' }}</strong>
+                    <strong class="insight-val">{{ analytics.insights.top_misconfiguration.name if
+                        analytics.insights.top_misconfiguration else 'None detected' }}</strong>
                 </div>
                 <div class="insight-col">
                     <span class="insight-label">Highest exposure target</span>
-                    <strong class="insight-val mono">{{ analytics.insights.highest_risk_target.target.replace('https://','').replace('http://','').rstrip('/') if analytics.insights.highest_risk_target else 'None' }}</strong>
+                    <strong class="insight-val mono">{{
+                        analytics.insights.highest_risk_target.target.replace('https://','').replace('http://','').rstrip('/')
+                        if analytics.insights.highest_risk_target else 'None' }}</strong>
                 </div>
                 <div class="insight-col">
                     <span class="insight-label">Audited footprint</span>
-                    <strong class="insight-val">{{ analytics.insights.unique_targets }} target{% if analytics.insights.unique_targets != 1 %}s{% endif %}</strong>
+                    <strong class="insight-val">{{ analytics.insights.unique_targets }} target{% if
+                        analytics.insights.unique_targets != 1 %}s{% endif %}</strong>
                 </div>
                 <div class="insight-col">
                     <span class="insight-label">Latest completed audit</span>
-                    <strong class="insight-val mono">{{ analytics.insights.latest_successful_scan.scan_id if analytics.insights.latest_successful_scan else 'None' }}</strong>
+                    <strong class="insight-val mono">{{ analytics.insights.latest_successful_scan.scan_id if
+                        analytics.insights.latest_successful_scan else 'None' }}</strong>
                 </div>
             </div>
         </article>
     </div>
 
     <!-- Tab 2: Findings & Checks -->
-    <div class="dash-tab-pane" id="tab-findings" role="tabpanel" aria-label="Findings &amp; Checks" data-intelligence="Common Findings Intelligence Strict-Transport-Security Missing">
+    <div class="dash-tab-pane" id="tab-findings" role="tabpanel" aria-label="Findings &amp; Checks"
+        data-intelligence="Common Findings Intelligence Strict-Transport-Security Missing">
         <div class="findings-two-col">
-            <!-- Category Compliance Bars -->
-            <article class="chart-panel-card">
+            <!-- Category Compliance Horizontal Bars (6 Canonical Categories) -->
+            <article class="chart-panel-card"
+                title="Proportion of security checks passing within each of the 6 canonical security domains.">
                 <div class="chart-panel-header">
                     <div>
                         <h2 class="chart-panel-title">Check Categories</h2>
-                        <p class="chart-panel-sub">Compliance ratio across the 4 security domains</p>
+                        <p class="chart-panel-sub">Compliance ratio across the 6 security domains</p>
                     </div>
                 </div>
 
@@ -490,11 +802,66 @@
                     {% for cat_name, c_data in analytics.category_breakdown.items() %}
                     <div class="cat-bar-item">
                         <div class="cat-bar-header">
-                            <span class="cat-bar-name">{{ cat_name }}</span>
-                            <span class="cat-bar-ratio">{{ c_data.passing_checks }}/{{ c_data.total_checks }} passed ({{ c_data.pass_pct }}%)</span>
+                            <span class="cat-bar-name" style="display: flex; align-items: center; gap: 8px;">
+                                {% if cat_name == 'Transport Security' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                </svg>
+                                {% elif cat_name == 'Browser Security' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                {% elif cat_name == 'Privacy and Browser Security' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                    </path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                                {% elif cat_name == 'Cross-Origin Security' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                                    <path
+                                        d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                                    </path>
+                                </svg>
+                                {% elif cat_name == 'Information Disclosure' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                </svg>
+                                {% else %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                {% endif %}
+                                {{ cat_name }}
+                            </span>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="cat-bar-ratio">{{ c_data.passing_checks }} of {{ c_data.total_checks }}
+                                    passed</span>
+                                {% if c_data.pass_pct >= 80 %}
+                                <span class="badge badge-pass" style="font-size: 12px; padding: 1px 6px;">Good</span>
+                                {% else %}
+                                <span class="badge badge-medium" style="font-size: 12px; padding: 1px 6px;">Needs
+                                    work</span>
+                                {% endif %}
+                            </div>
                         </div>
                         <div class="cat-bar-track">
-                            <div class="cat-bar-fill {% if c_data.pass_pct < 60 %}warn{% endif %}" style="width: {{ c_data.pass_pct }}%;"></div>
+                            <div class="cat-bar-fill {% if c_data.pass_pct < 60 %}warn{% endif %}"
+                                style="width: {{ c_data.pass_pct }}%; animation-delay: {{ loop.index0 * 60 }}ms;"></div>
                         </div>
                     </div>
                     {% endfor %}
@@ -502,11 +869,12 @@
             </article>
 
             <!-- Top Failing Checks -->
-            <article class="chart-panel-card">
+            <article class="chart-panel-card"
+                title="Specific security rules that failed most frequently across your infrastructure.">
                 <div class="chart-panel-header">
                     <div>
                         <h2 class="chart-panel-title">Top Failing Checks</h2>
-                        <p class="chart-panel-sub">Most prevalent misconfigurations across targets</p>
+                        <p class="chart-panel-sub">Ranked by severity and prevalence across targets</p>
                     </div>
                     <span class="cmd-panel-badge">{{ analytics.common_findings|length }} Found</span>
                 </div>
@@ -515,18 +883,29 @@
                     {% if analytics.common_findings %}
                     {% for finding in analytics.common_findings %}
                     <div class="top-check-item">
-                        <div class="top-check-left">
-                            <span class="top-check-code">{{ finding.finding_code }}</span>
-                            <span class="top-check-name" title="{{ finding.name }}">{{ finding.name }}</span>
+                        <div class="top-check-left" style="flex: 1; min-width: 0;">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
+                                <span class="top-check-code">{{ finding.finding_code }}</span>
+                                <span class="top-check-name" title="{{ finding.name }}"
+                                    style="font-weight: 700; font-size: 13px;">{{ finding.name }}</span>
+                            </div>
+                            <p style="margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4;">{{
+                                finding.plain_why }}</p>
                         </div>
-                        <span class="badge badge-{{ finding.severity|lower }}">
-                            {{ finding.severity }}
-                        </span>
+                        <div
+                            style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;">
+                            <span class="badge badge-{{ finding.severity|lower }}">
+                                {{ finding.human_severity }}
+                            </span>
+                            <span class="text-dim mono" style="font-size: 12px;">{{ finding.affected_assessments }}
+                                target{% if finding.affected_assessments != 1 %}s{% endif %}</span>
+                        </div>
                     </div>
                     {% endfor %}
                     {% else %}
                     <div class="ghost-line-box" style="min-height: 120px;">
-                        <span style="font-size: 12px; color: var(--text-dim);">No recurring check failures discovered.</span>
+                        <span style="font-size: 12px; color: var(--text-dim);">No recurring check failures
+                            discovered.</span>
                     </div>
                     {% endif %}
                 </div>
@@ -537,66 +916,125 @@
     <!-- Tab 3: Targets & Matrix -->
     <div class="dash-tab-pane" id="tab-targets" role="tabpanel" aria-label="Targets &amp; Matrix">
         <div class="targets-tab-stack">
-            <!-- Monitored Web Footprints Table -->
-            <article class="chart-panel-card" aria-label="Monitored Targets">
-                <div class="chart-panel-header">
-                    <div>
-                        <h2 class="chart-panel-title">Monitored Web Footprints</h2>
-                        <p class="chart-panel-sub">Continuous configuration audit status per target</p>
-                    </div>
-                    <span class="cmd-panel-badge">{{ analytics.monitored_targets|length }} Target{% if analytics.monitored_targets|length != 1 %}s{% endif %}</span>
+            <!-- Target View Controls (Toggle Button Group) -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div>
+                    <h2 class="chart-panel-title" style="margin-bottom: 2px;">Target Inventory &amp; Health</h2>
+                    <p class="chart-panel-sub">Inspect individual endpoint scorecards or dense table overview</p>
                 </div>
+                <div class="target-view-toggle-wrap"
+                    style="display: flex; gap: 4px; background: var(--surface-raised); padding: 3px; border-radius: var(--radius-sm); border: 1px solid var(--border-hairline);">
+                    <button type="button" class="btn-toggle-view active" id="btn-toggle-scorecards"
+                        style="padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: var(--radius-xs); border: none; cursor: pointer; background: var(--color-mint); color: #000;">Scorecards
+                        Grid</button>
+                    <button type="button" class="btn-toggle-view" id="btn-toggle-table"
+                        style="padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: var(--radius-xs); border: none; cursor: pointer; background: transparent; color: var(--text-muted);">Table
+                        View</button>
+                </div>
+            </div>
 
-                <div class="cmd-table-responsive-wrapper" style="margin-top: 12px;">
-                    <table class="cmd-dense-table">
-                        <thead>
-                            <tr>
-                                <th>TARGET</th>
-                                <th>SCHEME</th>
-                                <th>GRADE</th>
-                                <th>SCORE</th>
-                                <th>OPEN FINDINGS</th>
-                                <th>LAST AUDITED</th>
-                                <th style="text-align: right;">ACTION</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for t in analytics.monitored_targets %}
-                            <tr>
-                                <td>
-                                    <strong style="font-family: var(--font-mono); color: var(--text-primary); font-size: 13px;">{{ t.domain }}</strong>
-                                </td>
-                                <td>
-                                    {% if t.target.startswith('https://') %}
-                                    <span class="badge-scheme scheme-https">HTTPS</span>
-                                    {% else %}
-                                    <span class="badge-scheme scheme-http">HTTP</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    <span class="badge badge-{{ t.grade|lower }}">GRADE {{ t.grade }}</span>
-                                </td>
-                                <td>
-                                    <span class="tabular font-bold" style="color: var(--color-mint);">{{ t.score }}</span>
-                                </td>
-                                <td>
-                                    <span class="text-muted tabular">{{ t.findings_count }} finding{% if t.findings_count != 1 %}s{% endif %}</span>
-                                </td>
-                                <td>
-                                    <span class="text-dim" style="font-size: 12px; font-family: var(--font-mono);">{{ t.last_audited }}</span>
-                                </td>
-                                <td style="text-align: right;">
-                                    <a href="{{ t.reassess_url }}" class="btn-subtle" style="padding: 4px 10px; font-size: 11px;">Reassess</a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+            <!-- Target Posture Scorecards Grid View -->
+            <div id="target-scorecards-container">
+                {% if analytics.monitored_targets %}
+                <div class="target-scorecards-grid">
+                    {% for t in analytics.monitored_targets %}
+                    <div class="target-card card">
+                        <div class="target-card-header">
+                            <div>
+                                <a href="{{ url_for('dashboard', target=t.target) }}" class="target-card-domain mono"
+                                    title="{{ t.target }}">{{ t.domain }}</a>
+                                <span class="target-card-time text-dim" title="{{ t.last_audited }}">Audited {{
+                                    t.last_audited | time_ago }}</span>
+                            </div>
+                            <span class="badge grade-{{ t.grade|lower }}"
+                                style="font-size: 13px; font-weight: 700; padding: 4px 10px;">
+                                GRADE {{ t.grade }} &bull; {{ t.score }}
+                            </span>
+                        </div>
+                        <div class="target-card-body">
+                            <div class="target-card-spark-row">
+                                <span class="text-dim" style="font-size: 12px;">Recent trend</span>
+                                {{ ui.sparkline(t.sparkline, width=120, height=28, color="#10b981" if t.score >= 80 else
+                                "#f59e0b") }}
+                            </div>
+                            <div class="target-card-issue-box">
+                                <span class="target-issue-label">Top Attention Item</span>
+                                <p class="target-issue-text">{{ t.top_issue }}</p>
+                            </div>
+                        </div>
+                        <div class="target-card-footer">
+                            <span class="text-dim mono" style="font-size: 12px;">{{ t.findings_count }} open finding{%
+                                if t.findings_count != 1 %}s{% endif %}</span>
+                            <a href="{{ t.reassess_url }}" class="btn-subtle"
+                                style="font-size: 12px; padding: 4px 10px;">Re-scan &rarr;</a>
+                        </div>
+                    </div>
+                    {% endfor %}
                 </div>
-            </article>
+                {% endif %}
+            </div>
+
+            <!-- Monitored Web Footprints Table View (Toggled) -->
+            <div id="target-table-container" style="display: none;">
+                <article class="chart-panel-card" aria-label="Monitored Targets">
+                    <div class="cmd-table-responsive-wrapper" style="margin-top: 4px;">
+                        <table class="cmd-dense-table">
+                            <thead>
+                                <tr>
+                                    <th>TARGET</th>
+                                    <th>SCHEME</th>
+                                    <th>GRADE</th>
+                                    <th>SCORE</th>
+                                    <th>OPEN FINDINGS</th>
+                                    <th>LAST AUDITED</th>
+                                    <th style="text-align: right;">ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in analytics.monitored_targets %}
+                                <tr>
+                                    <td>
+                                        <strong
+                                            style="font-family: var(--font-mono); color: var(--text-primary); font-size: 13px;">{{
+                                            t.domain }}</strong>
+                                    </td>
+                                    <td>
+                                        {% if t.target.startswith('https://') %}
+                                        <span class="badge-scheme scheme-https">HTTPS</span>
+                                        {% else %}
+                                        <span class="badge-scheme scheme-http">HTTP</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{{ t.grade|lower }}">GRADE {{ t.grade }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="tabular font-bold" style="color: var(--color-mint);">{{ t.score
+                                            }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="text-muted tabular">{{ t.findings_count }} finding{% if
+                                            t.findings_count != 1 %}s{% endif %}</span>
+                                    </td>
+                                    <td>
+                                        <span class="text-dim"
+                                            style="font-size: 12px; font-family: var(--font-mono);">{{ t.last_audited
+                                            }}</span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a href="{{ t.reassess_url }}" class="btn-subtle"
+                                            style="padding: 4px 10px; font-size: 12px;">Reassess</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
 
             <!-- Security Matrix (Targets x 18 Checks) -->
-            <article class="chart-panel-card">
+            <article class="chart-panel-card" style="margin-top: var(--space-4);">
                 <div class="chart-panel-header">
                     <div>
                         <h2 class="chart-panel-title">Security Matrix</h2>
@@ -611,7 +1049,7 @@
                     <span class="matrix-legend-item"><span class="matrix-cell cell-low"></span> Low</span>
                     <span class="matrix-legend-item"><span class="matrix-cell cell-medium"></span> Medium</span>
                     <span class="matrix-legend-item"><span class="matrix-cell cell-high"></span> High</span>
-                    <span class="matrix-legend-item"><span class="matrix-cell cell-na"></span> Not applicable</span>
+                    <span class="matrix-legend-item"><span class="matrix-cell cell-na"></span> Not Evaluated / N/A</span>
                 </div>
 
                 <div class="matrix-container">
@@ -621,7 +1059,8 @@
                             <tr>
                                 <th class="matrix-target-th">TARGET</th>
                                 {% for c in analytics.matrix_checks %}
-                                <th title="{{ c.id }}: {{ c.name }} ({{ c.severity }})">{{ c.id.replace('CR-', '') }}</th>
+                                <th title="{{ c.id }}: {{ c.name }} ({{ c.severity }})">{{ c.id.replace('CR-', '') }}
+                                </th>
                                 {% endfor %}
                             </tr>
                         </thead>
@@ -634,12 +1073,15 @@
                                 {% for c in analytics.matrix_checks %}
                                 {% set cell = cells.get(c.id) %}
                                 <td>
-                                    {% if cell and cell.status == 'NA' %}
-                                    <span class="matrix-cell cell-na" title="{{ c.id }}: {{ c.name }} &bull; NOT APPLICABLE"></span>
+                                    {% if cell and cell.status in ('NA', 'NE') %}
+                                    <span class="matrix-cell cell-na"
+                                        title="{{ c.id }}: {{ c.name }} &bull; {{ 'NOT EVALUATED' if cell.status == 'NE' else 'NOT APPLICABLE' }}{% if cell.reason %} ({{ cell.reason }}){% endif %}"></span>
                                     {% elif cell and cell.status == 'Pass' %}
-                                    <span class="matrix-cell cell-pass" title="{{ c.id }}: {{ c.name }} &bull; PASSED"></span>
+                                    <span class="matrix-cell cell-pass"
+                                        title="{{ c.id }}: {{ c.name }} &bull; PASSED"></span>
                                     {% elif cell and cell.status == 'Fail' %}
-                                    <span class="matrix-cell cell-{{ cell.severity|lower }}" title="{{ c.id }}: {{ c.name }} &bull; FAILING ({{ cell.severity }})"></span>
+                                    <span class="matrix-cell cell-{{ cell.severity|lower }}"
+                                        title="{{ c.id }}: {{ c.name }} &bull; FAILING ({{ cell.severity }})"></span>
                                     {% else %}
                                     <span class="matrix-cell cell-na" title="{{ c.id }}: Not evaluated"></span>
                                     {% endif %}
@@ -651,7 +1093,8 @@
                     </table>
                     {% else %}
                     <div class="ghost-line-box" style="min-height: 120px;">
-                        <span style="font-size: 12px; color: var(--text-dim);">Complete an assessment to generate the security matrix.</span>
+                        <span style="font-size: 12px; color: var(--text-dim);">Complete an assessment to generate the
+                            security matrix.</span>
                     </div>
                     {% endif %}
                 </div>
@@ -667,26 +1110,45 @@
                 <div class="chart-panel-header">
                     <div>
                         <h2 class="chart-panel-title">Assessment Activity Calendar</h2>
-                        <p class="chart-panel-sub">Reconnaissance frequency over the last 35 days</p>
+                        <p class="chart-panel-sub">Reconnaissance frequency over the last 35 days (13px cells with
+                            intensity scale)</p>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-dim); font-family: var(--font-mono);">
+                    <div
+                        style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-dim); font-family: var(--font-mono);">
                         <span>Less</span>
-                        <span style="width: 8px; height: 8px; border-radius: 2px; background: var(--surface-raised); border: 1px solid var(--border-hairline);"></span>
-                        <span style="width: 8px; height: 8px; border-radius: 2px; background: rgba(16, 185, 129, 0.2);"></span>
-                        <span style="width: 8px; height: 8px; border-radius: 2px; background: rgba(16, 185, 129, 0.4);"></span>
-                        <span style="width: 8px; height: 8px; border-radius: 2px; background: rgba(16, 185, 129, 0.7);"></span>
-                        <span style="width: 8px; height: 8px; border-radius: 2px; background: #10b981;"></span>
+                        <span
+                            style="width: 10px; height: 10px; border-radius: 2px; background: var(--surface-raised); border: 1px solid var(--border-hairline);"></span>
+                        <span
+                            style="width: 10px; height: 10px; border-radius: 2px; background: rgba(16, 185, 129, 0.25);"></span>
+                        <span
+                            style="width: 10px; height: 10px; border-radius: 2px; background: rgba(16, 185, 129, 0.50);"></span>
+                        <span
+                            style="width: 10px; height: 10px; border-radius: 2px; background: rgba(16, 185, 129, 0.75);"></span>
+                        <span style="width: 10px; height: 10px; border-radius: 2px; background: #10b981;"></span>
                         <span>More</span>
                     </div>
                 </div>
 
-                <div class="calendar-heatmap-container">
-                    <div class="calendar-heatmap-grid" aria-label="35-day activity grid">
-                        {% for day in analytics.activity_calendar %}
-                        <div class="calendar-cell intensity-{{ day.intensity }}" title="{{ day.formatted }}: {{ day.count }} assessment{% if day.count != 1 %}s{% endif %}">
-                            <span>{{ day.date.split('-')[2] }}</span>
+                <div class="calendar-heatmap-container" style="padding: 12px 0;">
+                    <div style="display: flex; gap: 8px;">
+                        <!-- Weekday labels -->
+                        <div
+                            style="display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; font-family: var(--font-mono); color: var(--text-dim); padding-top: 4px; height: 110px;">
+                            <span>Mon</span>
+                            <span>Wed</span>
+                            <span>Fri</span>
                         </div>
-                        {% endfor %}
+                        <!-- Cells Grid (5 columns x 7 rows) -->
+                        <div class="calendar-heatmap-grid" aria-label="35-day activity grid"
+                            style="display: grid; grid-template-columns: repeat(5, 13px); grid-auto-rows: 13px; gap: 3px;">
+                            {% for day in analytics.activity_calendar %}
+                            <div class="calendar-cell intensity-{{ day.intensity }}"
+                                title="{{ day.formatted }}: {{ day.count }} assessment{% if day.count != 1 %}s{% endif %}"
+                                data-date="{{ day.formatted }}" data-count="{{ day.count }}"
+                                style="width: 13px; height: 13px; border-radius: 2px;">
+                            </div>
+                            {% endfor %}
+                        </div>
                     </div>
                 </div>
             </article>
@@ -699,8 +1161,10 @@
                         <p class="chart-panel-sub">Detailed audit logs and individual target reports</p>
                     </div>
                     <div style="display: flex; gap: 8px;">
-                        <input type="text" id="dashboard-table-search" placeholder="Filter targets..." class="cmd-select" style="padding: 5px 10px; font-size: 11px;">
-                        <select id="dashboard-status-filter" class="cmd-select" style="padding: 5px 24px 5px 10px; font-size: 11px;">
+                        <input type="text" id="dashboard-table-search" placeholder="Filter targets..."
+                            class="cmd-select" style="padding: 5px 10px; font-size: 12px;">
+                        <select id="dashboard-status-filter" class="cmd-select"
+                            style="padding: 5px 24px 5px 10px; font-size: 12px;">
                             <option value="all">All statuses</option>
                             <option value="Completed">Completed</option>
                             <option value="Failed">Failed</option>
@@ -723,9 +1187,12 @@
                         </thead>
                         <tbody>
                             {% for sc in analytics.recent_scans %}
-                            <tr class="assessment-data-row" data-target="{{ sc.target }}" data-scan-id="{{ sc.scan_id }}" data-status="{{ sc.recon_status }}">
+                            <tr class="assessment-data-row" data-target="{{ sc.target }}"
+                                data-scan-id="{{ sc.scan_id }}" data-status="{{ sc.recon_status }}">
                                 <td>
-                                    <span class="mono" style="font-weight: 700; color: var(--text-primary); font-size: 12px;">{{ sc.scan_id }}</span>
+                                    <span class="mono"
+                                        style="font-weight: 700; color: var(--text-primary); font-size: 12px;">{{
+                                        sc.scan_id }}</span>
                                 </td>
                                 <td>
                                     <span class="mono" style="font-size: 12px;">{{ sc.target }}</span>
@@ -744,16 +1211,19 @@
                                     <span class="text-dim mono" style="font-size: 12px;">{{ sc.duration_ms }} ms</span>
                                 </td>
                                 <td>
-                                    <span class="badge badge-{{ sc.grade|lower }}">Grade {{ sc.grade }} ({{ sc.score }})</span>
+                                    <span class="badge badge-{{ sc.grade|lower }}">Grade {{ sc.grade }} ({{ sc.score
+                                        }})</span>
                                 </td>
                                 <td style="text-align: right;">
-                                    <a href="/assessments/{{ sc.scan_id }}" class="btn-subtle" style="padding: 3px 8px; font-size: 11px;">View Report</a>
+                                    <a href="/assessments/{{ sc.scan_id }}" class="btn-subtle"
+                                        style="padding: 3px 8px; font-size: 12px;">View Report</a>
                                 </td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
-                    <div id="table-search-empty" style="display: none; padding: 24px; text-align: center; color: var(--text-dim); font-size: 12px;">
+                    <div id="table-search-empty"
+                        style="display: none; padding: 24px; text-align: center; color: var(--text-dim); font-size: 12px;">
                         No assessments match the search criteria.
                     </div>
                 </div>
@@ -761,174 +1231,345 @@
         </div>
     </div>
 
-    {% endif %}
+    <!-- Recent Assessments Table -->
+    <article class="chart-panel-card">
+        <div class="chart-panel-header">
+            <div>
+                <h2 class="chart-panel-title">Recent Assessments</h2>
+                <p class="chart-panel-sub">Detailed audit logs and individual target reports</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="dashboard-table-search" placeholder="Filter targets..." class="cmd-select"
+                    style="padding: 5px 10px; font-size: 12px;">
+                <select id="dashboard-status-filter" class="cmd-select"
+                    style="padding: 5px 24px 5px 10px; font-size: 12px;">
+                    <option value="all">All statuses</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Failed">Failed</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="cmd-table-responsive-wrapper" style="margin-top: 12px;">
+            <table class="cmd-dense-table">
+                <thead>
+                    <tr>
+                        <th>SCAN ID</th>
+                        <th>TARGET</th>
+                        <th>STARTED</th>
+                        <th>STATUS</th>
+                        <th>DURATION</th>
+                        <th>POSTURE</th>
+                        <th style="text-align: right;">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sc in analytics.recent_scans %}
+                    <tr class="assessment-data-row" data-target="{{ sc.target }}" data-scan-id="{{ sc.scan_id }}"
+                        data-status="{{ sc.recon_status }}">
+                        <td>
+                            <span class="mono" style="font-weight: 700; color: var(--text-primary); font-size: 12px;">{{
+                                sc.scan_id }}</span>
+                        </td>
+                        <td>
+                            <span class="mono" style="font-size: 12px;">{{ sc.target }}</span>
+                        </td>
+                        <td>
+                            <span class="text-dim" style="font-size: 12px;">{{ sc.started_at }}</span>
+                        </td>
+                        <td>
+                            {% if sc.recon_status == 'Completed' %}
+                            <span class="badge badge-low">Completed</span>
+                            {% else %}
+                            <span class="badge badge-high">Failed</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="text-dim mono" style="font-size: 12px;">{{ sc.duration_ms }} ms</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ sc.grade|lower }}">Grade {{ sc.grade }} ({{ sc.score }})</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <a href="/assessments/{{ sc.scan_id }}" class="btn-subtle"
+                                style="padding: 3px 8px; font-size: 12px;">View Report</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div id="table-search-empty"
+                style="display: none; padding: 24px; text-align: center; color: var(--text-dim); font-size: 12px;">
+                No assessments match the search criteria.
+            </div>
+        </div>
+    </article>
+</div>
+</div>
+
+{% endif %}
 
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    // -------------------------------------------------------------
-    // 1. Tab Navigation & URL Sync
-    // -------------------------------------------------------------
-    var tabBtns = document.querySelectorAll('.dash-tab-btn');
-    var tabPanes = document.querySelectorAll('.dash-tab-pane');
+    document.addEventListener('DOMContentLoaded', function () {
+        // -------------------------------------------------------------
+        // 1. Tab Navigation & URL Sync
+        // -------------------------------------------------------------
+        var tabBtns = document.querySelectorAll('.dash-tab-btn');
+        var tabPanes = document.querySelectorAll('.dash-tab-pane');
 
-    function setActiveTab(tabId) {
-        tabBtns.forEach(function (b) {
-            var isTarget = b.getAttribute('data-tab') === tabId;
-            b.classList.toggle('active', isTarget);
-            b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+        function setActiveTab(tabId) {
+            tabBtns.forEach(function (b) {
+                var isTarget = b.getAttribute('data-tab') === tabId;
+                b.classList.toggle('active', isTarget);
+                b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+            });
+            tabPanes.forEach(function (p) {
+                p.classList.toggle('active', p.id === tabId);
+            });
+        }
+
+        tabBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var tabId = this.getAttribute('data-tab');
+                setActiveTab(tabId);
+                var url = new URL(window.location.href);
+                url.searchParams.set('tab', tabId.replace('tab-', ''));
+                window.history.replaceState({}, '', url.toString());
+            });
         });
-        tabPanes.forEach(function (p) {
-            p.classList.toggle('active', p.id === tabId);
-        });
-    }
 
-    tabBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var tabId = this.getAttribute('data-tab');
-            setActiveTab(tabId);
-            var url = new URL(window.location.href);
-            url.searchParams.set('tab', tabId.replace('tab-', ''));
-            window.history.replaceState({}, '', url.toString());
-        });
-    });
+        // Check query param for default tab
+        var urlParams = new URLSearchParams(window.location.search);
+        var initialTab = urlParams.get('tab');
+        if (initialTab && document.getElementById('tab-' + initialTab)) {
+            setActiveTab('tab-' + initialTab);
+        }
 
-    // Check query param for default tab
-    var urlParams = new URLSearchParams(window.location.search);
-    var initialTab = urlParams.get('tab');
-    if (initialTab && document.getElementById('tab-' + initialTab)) {
-        setActiveTab('tab-' + initialTab);
-    }
+        // -------------------------------------------------------------
+        // 2. Target Selector Cross-Filtering
+        // -------------------------------------------------------------
+        var targetSelector = document.getElementById('dashboard-target-selector');
+        if (targetSelector) {
+            targetSelector.addEventListener('change', function () {
+                var val = this.value;
+                var url = new URL(window.location.href);
+                if (val === 'all') {
+                    url.searchParams.delete('target');
+                } else {
+                    url.searchParams.set('target', val);
+                }
+                window.location.href = url.toString();
+            });
+        }
 
-    // -------------------------------------------------------------
-    // 2. Target Selector Cross-Filtering
-    // -------------------------------------------------------------
-    var targetSelector = document.getElementById('dashboard-target-selector');
-    if (targetSelector) {
-        targetSelector.addEventListener('change', function () {
-            var val = this.value;
-            var url = new URL(window.location.href);
-            if (val === 'all') {
-                url.searchParams.delete('target');
-            } else {
-                url.searchParams.set('target', val);
-            }
-            window.location.href = url.toString();
-        });
-    }
+        // -------------------------------------------------------------
+        // 3. "Is My Security Improving?" Trend Chart with Grade Bands
+        // -------------------------------------------------------------
+        var dailyData = {{ analytics.daily_aggregate_series| tojson | safe if analytics and analytics.daily_aggregate_series else '[]'
+    }};
+    var perTargetData = {{ analytics.per_target_series| tojson | safe if analytics and analytics.per_target_series else '{}' }};
 
-    // -------------------------------------------------------------
-    // 3. Hand-Rolled SVG Area Chart Rendering & Tooltips
-    // -------------------------------------------------------------
-    var timeseriesData = {{ analytics.timeseries_points|tojson|safe if analytics and analytics.timeseries_points else '[]' }};
     var areaFill = document.getElementById('svg-area-fill');
     var lineStroke = document.getElementById('svg-line-stroke');
     var dotsGroup = document.getElementById('svg-chart-dots');
+    var targetLinesGroup = document.getElementById('svg-target-lines-group');
+    var crosshair = document.getElementById('chart-crosshair');
     var tooltip = document.getElementById('chart-hover-tip');
-    var chartBox = document.getElementById('area-chart-box');
+    var chartSvg = document.getElementById('trend-svg');
+    var xAxisGroup = document.getElementById('svg-x-axis-ticks');
 
-    if (timeseriesData && timeseriesData.length >= 2 && areaFill && lineStroke && dotsGroup) {
-        var svgWidth = 600;
-        var svgHeight = 200;
-        var padLeft = 40;
-        var padRight = 590;
-        var padTop = 20;
-        var padBottom = 180;
+    if (dailyData && dailyData.length >= 2 && lineStroke && chartSvg) {
+        var svgWidth = 900;
+        var svgHeight = 240;
+        var padLeft = 50;
+        var padRight = 880;
+        var padTop = 20;     // score 100
+        var padBottom = 200;  // score 0
 
         var minScore = 0;
         var maxScore = 100;
-        var stepX = (padRight - padLeft) / (timeseriesData.length - 1);
+        var stepX = (padRight - padLeft) / (dailyData.length - 1);
 
-        var points = timeseriesData.map(function (d, i) {
-            var x = padLeft + i * stepX;
-            var y = padBottom - ((d.score - minScore) / (maxScore - minScore)) * (padBottom - padTop);
-            return { x: x, y: y, data: d };
-        });
-
-        var linePathD = 'M ' + points[0].x + ' ' + points[0].y;
-        for (var i = 1; i < points.length; i++) {
-            linePathD += ' L ' + points[i].x + ' ' + points[i].y;
+        function scoreToY(s) {
+            return padBottom - ((s - minScore) / (maxScore - minScore)) * (padBottom - padTop);
         }
 
-        var areaPathD = linePathD + ' L ' + points[points.length - 1].x + ' ' + padBottom + ' L ' + points[0].x + ' ' + padBottom + ' Z';
+        // Draw Aggregate Line
+        var aggPoints = dailyData.map(function (d, i) {
+            var x = padLeft + i * stepX;
+            var y = scoreToY(d.score || 100);
+            return { x: x, y: y, data: d, index: i };
+        });
 
-        areaFill.setAttribute('d', areaPathD);
-        lineStroke.setAttribute('d', linePathD);
+        var lineD = 'M ' + aggPoints[0].x + ' ' + aggPoints[0].y;
+        for (var i = 1; i < aggPoints.length; i++) {
+            lineD += ' L ' + aggPoints[i].x + ' ' + aggPoints[i].y;
+        }
+        var areaD = lineD + ' L ' + aggPoints[aggPoints.length - 1].x + ' ' + padBottom + ' L ' + aggPoints[0].x + ' ' + padBottom + ' Z';
 
-        dotsGroup.innerHTML = '';
-        points.forEach(function (pt) {
-            var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            circle.setAttribute('cx', pt.x);
-            circle.setAttribute('cy', pt.y);
-            circle.setAttribute('r', '4');
-            circle.setAttribute('fill', '#10b981');
-            circle.setAttribute('stroke', 'var(--surface-overlay)');
-            circle.setAttribute('stroke-width', '2');
-            circle.style.cursor = 'pointer';
+        if (areaFill) areaFill.setAttribute('d', areaD);
+        lineStroke.setAttribute('d', lineD);
 
-            circle.addEventListener('mouseenter', function () {
-                if (tooltip && chartBox) {
-                    var pctX = (pt.x / svgWidth);
-                    var pctY = (pt.y / svgHeight);
+        // Date Ticks along bottom (5 ticks)
+        if (xAxisGroup) {
+            xAxisGroup.innerHTML = '';
+            var tickIndices = [
+                0,
+                Math.floor(dailyData.length * 0.25),
+                Math.floor(dailyData.length * 0.50),
+                Math.floor(dailyData.length * 0.75),
+                dailyData.length - 1
+            ];
+            tickIndices.forEach(function (idx) {
+                var dItem = dailyData[idx];
+                if (!dItem) return;
+                var x = padLeft + idx * stepX;
+                var textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                textEl.setAttribute('x', x);
+                textEl.setAttribute('y', 222);
+                textEl.setAttribute('text-anchor', 'middle');
+                textEl.setAttribute('font-size', '12');
+                textEl.setAttribute('font-family', 'var(--font-mono)');
+                textEl.setAttribute('fill', 'var(--text-dim)');
+                var parts = dItem.date.split('-');
+                textEl.textContent = parts.length === 3 ? (parts[1] + '/' + parts[2]) : dItem.date;
+                xAxisGroup.appendChild(textEl);
+            });
+        }
 
-                    tooltip.style.left = (pctX * 100) + '%';
-                    tooltip.style.top = (pctY * 100) + '%';
-                    tooltip.innerHTML = '<strong>' + pt.data.score + ' / 100</strong> (Grade ' + pt.data.grade + ')<br><span style="color:var(--text-dim);font-size:10px;">' + pt.data.target + ' &bull; ' + pt.data.started_at + '</span>';
+        // Target Lines Management
+        var activeTargets = {};
+        function updateTargetLines() {
+            if (!targetLinesGroup) return;
+            targetLinesGroup.innerHTML = '';
+
+            Object.keys(activeTargets).forEach(function (tgt) {
+                var col = activeTargets[tgt];
+                var pts = perTargetData[tgt];
+                if (!pts || pts.length === 0) return;
+
+                var mapped = [];
+                pts.forEach(function (p) {
+                    var dateIdx = dailyData.findIndex(function (d) { return d.date === p.date; });
+                    if (dateIdx !== -1) {
+                        var x = padLeft + dateIdx * stepX;
+                        var y = scoreToY(p.score);
+                        mapped.push({ x: x, y: y, score: p.score, grade: p.grade, date: p.date });
+                    }
+                });
+
+                if (mapped.length >= 1) {
+                    var tPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    var tD = 'M ' + mapped[0].x + ' ' + mapped[0].y;
+                    for (var j = 1; j < mapped.length; j++) {
+                        tD += ' L ' + mapped[j].x + ' ' + mapped[j].y;
+                    }
+                    tPath.setAttribute('d', tD);
+                    tPath.setAttribute('fill', 'none');
+                    tPath.setAttribute('stroke', col);
+                    tPath.setAttribute('stroke-width', '2');
+                    tPath.setAttribute('stroke-dasharray', '4 2');
+                    tPath.setAttribute('stroke-linecap', 'round');
+                    targetLinesGroup.appendChild(tPath);
+
+                    mapped.forEach(function (mp) {
+                        var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        c.setAttribute('cx', mp.x);
+                        c.setAttribute('cy', mp.y);
+                        c.setAttribute('r', '4');
+                        c.setAttribute('fill', col);
+                        targetLinesGroup.appendChild(c);
+                    });
+                }
+            });
+        }
+
+        // Target Toggle Buttons
+        var toggleBtns = document.querySelectorAll('.chart-toggle-pill');
+        toggleBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var tgt = this.getAttribute('data-target');
+                if (tgt === 'aggregate') {
+                    var isVisible = lineStroke.style.display !== 'none';
+                    lineStroke.style.display = isVisible ? 'none' : 'block';
+                    if (areaFill) areaFill.style.display = isVisible ? 'none' : 'block';
+                    this.classList.toggle('active', !isVisible);
+                } else {
+                    var col = this.getAttribute('data-color') || '#06b6d4';
+                    if (activeTargets[tgt]) {
+                        delete activeTargets[tgt];
+                        this.classList.remove('active');
+                    } else {
+                        activeTargets[tgt] = col;
+                        this.classList.add('active');
+                    }
+                    updateTargetLines();
+                }
+            });
+        });
+
+        // Interactive Crosshair & Tooltip on Hover
+        var chartBox = document.getElementById('area-chart-box');
+        if (chartBox && tooltip && crosshair) {
+            chartBox.addEventListener('mousemove', function (e) {
+                var rect = chartBox.getBoundingClientRect();
+                var relX = e.clientX - rect.left;
+                var normX = (relX / rect.width) * svgWidth;
+
+                var closest = null;
+                var minDist = Infinity;
+                aggPoints.forEach(function (pt) {
+                    var dist = Math.abs(pt.x - normX);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closest = pt;
+                    }
+                });
+
+                if (closest && minDist < 60) {
+                    crosshair.setAttribute('x1', closest.x);
+                    crosshair.setAttribute('x2', closest.x);
+                    crosshair.style.display = 'block';
+
+                    var pctLeft = (closest.x / svgWidth) * 100;
+                    var pctTop = (closest.y / svgHeight) * 100;
+
+                    var transform = pctLeft > 70 ? 'translate(-105%, -50%)' : 'translate(10px, -50%)';
+
+                    tooltip.style.left = pctLeft + '%';
+                    tooltip.style.top = pctTop + '%';
+                    tooltip.style.transform = transform;
                     tooltip.style.display = 'block';
+
+                    var html = '<div style="font-weight:700; color:var(--text-primary); font-size:13px; margin-bottom:4px;">' + closest.data.date + '</div>';
+                    html += '<div style="display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:2px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;"></span><strong>Score ' + closest.data.score + '/100</strong> (Grade ' + closest.data.grade + ')</div>';
+
+                    Object.keys(activeTargets).forEach(function (tgt) {
+                        var col = activeTargets[tgt];
+                        var tPts = perTargetData[tgt] || [];
+                        var ptMatch = tPts.find(function (p) { return p.date === closest.data.date; });
+                        var cleanTgt = tgt.replace('https://', '').replace('http://', '').replace('/', '');
+                        if (ptMatch) {
+                            html += '<div style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted);"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + col + ';"></span>' + cleanTgt + ': <strong>' + ptMatch.score + '</strong> (' + ptMatch.grade + ')</div>';
+                        }
+                    });
+
+                    tooltip.innerHTML = html;
+                } else {
+                    crosshair.style.display = 'none';
+                    tooltip.style.display = 'none';
                 }
             });
 
-            circle.addEventListener('mouseleave', function () {
-                if (tooltip) tooltip.style.display = 'none';
+            chartBox.addEventListener('mouseleave', function () {
+                crosshair.style.display = 'none';
+                tooltip.style.display = 'none';
             });
-
-            dotsGroup.appendChild(circle);
-        });
-    }
-
-    // -------------------------------------------------------------
-    // 4. SVG Donut Chart Calculation
-    // -------------------------------------------------------------
-    var donutData = {{ analytics.severity_donut|tojson|safe if analytics and analytics.severity_donut else '{}' }};
-    var donutGroup = document.getElementById('donut-segments-group');
-    if (donutData && donutGroup && donutData.total > 0) {
-        var radius = 38;
-        var circumference = 2 * Math.PI * radius;
-        var colors = {
-            High: '#f97316',
-            Medium: '#eab308',
-            Low: '#3b82f6',
-            Info: '#64748b'
-        };
-
-        var accumulatedPct = 0;
-        donutGroup.innerHTML = '';
-
-        ['High', 'Medium', 'Low', 'Info'].forEach(function (sev) {
-            var item = donutData[sev];
-            if (!item || item.count === 0) return;
-
-            var pct = item.pct / 100;
-            var strokeDash = (pct * circumference) + ' ' + circumference;
-            var strokeOffset = -accumulatedPct * circumference;
-
-            var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            circle.setAttribute('cx', '50');
-            circle.setAttribute('cy', '50');
-            circle.setAttribute('r', radius);
-            circle.setAttribute('fill', 'none');
-            circle.setAttribute('stroke', colors[sev]);
-            circle.setAttribute('stroke-width', '11');
-            circle.setAttribute('stroke-dasharray', strokeDash);
-            circle.setAttribute('stroke-dashoffset', strokeOffset);
-            circle.setAttribute('transform', 'rotate(-90 50 50)');
-
-            donutGroup.appendChild(circle);
-            accumulatedPct += pct;
-        });
+        }
     }
 
     // -------------------------------------------------------------
@@ -970,12 +1611,141 @@ document.addEventListener('DOMContentLoaded', function () {
     if (statusSelect) statusSelect.addEventListener('change', filterTable);
 
     // -------------------------------------------------------------
-    // 6. Refresh Button Spin Animation
+    // 6. Target View Toggle (Scorecards Grid vs Table View)
+    // -------------------------------------------------------------
+    var btnScorecards = document.getElementById('btn-toggle-scorecards');
+    var btnTable = document.getElementById('btn-toggle-table');
+    var scorecardsContainer = document.getElementById('target-scorecards-container');
+    var tableContainer = document.getElementById('target-table-container');
+
+    if (btnScorecards && btnTable && scorecardsContainer && tableContainer) {
+        btnScorecards.addEventListener('click', function () {
+            btnScorecards.classList.add('active');
+            btnScorecards.style.background = 'var(--color-mint)';
+            btnScorecards.style.color = '#000';
+            btnTable.classList.remove('active');
+            btnTable.style.background = 'transparent';
+            btnTable.style.color = 'var(--text-muted)';
+            scorecardsContainer.style.display = 'block';
+            tableContainer.style.display = 'none';
+        });
+
+        btnTable.addEventListener('click', function () {
+            btnTable.classList.add('active');
+            btnTable.style.background = 'var(--color-mint)';
+            btnTable.style.color = '#000';
+            btnScorecards.classList.remove('active');
+            btnScorecards.style.background = 'transparent';
+            btnScorecards.style.color = 'var(--text-muted)';
+            tableContainer.style.display = 'block';
+            scorecardsContainer.style.display = 'none';
+        });
+    }
+
+    // -------------------------------------------------------------
+    // 7. Diverging Weekly Remediation Velocity Chart
+    // -------------------------------------------------------------
+    var divNetPath = document.getElementById('diverging-net-path');
+    var divNetDots = document.getElementById('diverging-net-dots');
+    var divTooltip = document.getElementById('diverging-hover-tip');
+    var divBox = document.getElementById('diverging-chart-box');
+
+    var weeklyRemediation = {{ analytics.weekly_remediation| tojson | safe if analytics and analytics.weekly_remediation else '[]' }};
+    if (weeklyRemediation && weeklyRemediation.length > 0 && divNetPath && divNetDots) {
+        var maxV = 5;
+        var nW = weeklyRemediation.length;
+        var colW = 700 / (nW > 0 ? nW : 1);
+        var netPoints = [];
+
+        weeklyRemediation.forEach(function (w, idx) {
+            var cx = 65 + idx * colW + colW / 2;
+            var netVal = w.fixed - w.new;
+            var netY = 105 - (netVal / maxV) * 70;
+            if (netY < 25) netY = 25;
+            if (netY > 185) netY = 185;
+            netPoints.push({ x: cx, y: netY, val: netVal, label: w.label, fixed: w.fixed, new: w.new });
+        });
+
+        if (netPoints.length >= 1) {
+            var pD = 'M ' + netPoints[0].x + ' ' + netPoints[0].y;
+            for (var k = 1; k < netPoints.length; k++) {
+                pD += ' L ' + netPoints[k].x + ' ' + netPoints[k].y;
+            }
+            divNetPath.setAttribute('d', pD);
+
+            netPoints.forEach(function (pt) {
+                var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                dot.setAttribute('cx', pt.x);
+                dot.setAttribute('cy', pt.y);
+                dot.setAttribute('r', '4');
+                dot.setAttribute('fill', '#06b6d4');
+                dot.setAttribute('stroke', 'var(--surface-card)');
+                dot.setAttribute('stroke-width', '1.5');
+                divNetDots.appendChild(dot);
+            });
+        }
+
+        if (divBox && divTooltip) {
+            divBox.addEventListener('mousemove', function (e) {
+                var rect = divBox.getBoundingClientRect();
+                var relX = e.clientX - rect.left;
+                var normX = (relX / rect.width) * 800;
+
+                var closest = null;
+                var minD = Infinity;
+                netPoints.forEach(function (pt) {
+                    var d = Math.abs(pt.x - normX);
+                    if (d < minD) {
+                        minD = d;
+                        closest = pt;
+                    }
+                });
+
+                if (closest && minD < (colW / 2 + 10)) {
+                    var pctX = (closest.x / 800) * 100;
+                    var pctY = (closest.y / 200) * 100;
+                    divTooltip.style.left = pctX + '%';
+                    divTooltip.style.top = pctY + '%';
+                    divTooltip.style.transform = pctX > 70 ? 'translate(-105%, -50%)' : 'translate(10px, -50%)';
+                    divTooltip.style.display = 'block';
+                    divTooltip.innerHTML = '<div style="font-weight:700; color:var(--text-primary); font-size:13px; margin-bottom:4px;">Week ' + closest.label + '</div>' +
+                        '<div style="font-size:12px; color:var(--color-mint);">&bull; Fixed: +' + closest.fixed + '</div>' +
+                        '<div style="font-size:12px; color:var(--sev-high);">&bull; New: -' + closest.new + '</div>' +
+                        '<div style="font-size:12px; font-weight:700; color:#06b6d4; margin-top:2px;">&bull; Net: ' + (closest.val >= 0 ? '+' : '') + closest.val + '</div>';
+                } else {
+                    divTooltip.style.display = 'none';
+                }
+            });
+
+            divBox.addEventListener('mouseleave', function () {
+                divTooltip.style.display = 'none';
+            });
+        }
+    }
+
+    // -------------------------------------------------------------
+    // 8. Refresh Button Spin Animation & Scoring Model Popover
     // -------------------------------------------------------------
     var btnRefresh = document.getElementById('btn-dashboard-refresh');
     if (btnRefresh) {
         btnRefresh.addEventListener('click', function () {
             this.classList.add('refreshing');
+        });
+    }
+
+    var btnCalc = document.getElementById('btn-calc-popover');
+    var popCalc = document.getElementById('calc-popover-content');
+    if (btnCalc && popCalc) {
+        btnCalc.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = popCalc.classList.toggle('is-open');
+            btnCalc.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', function (e) {
+            if (!popCalc.contains(e.target) && e.target !== btnCalc) {
+                popCalc.classList.remove('is-open');
+                btnCalc.setAttribute('aria-expanded', 'false');
+            }
         });
     }
 });

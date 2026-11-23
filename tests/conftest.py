@@ -141,3 +141,77 @@ def authenticated_client(
     )
 
     return client
+
+
+# ==============================================================================
+# SHARED E2E BROWSER HELPERS (PLAYWRIGHT + LIVE SERVER)
+# ==============================================================================
+
+@pytest.fixture(scope="session")
+def e2e_live_server():
+    """
+    Shared live-server fixture bound to an ephemeral port with an active readiness check.
+    """
+    import socket
+    import threading
+    import time
+    import requests
+    import werkzeug.serving
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+
+    import os
+    os.environ["CYBERRECON_LAB_MODE"] = "1"
+    os.environ["CYBERRECON_ENV"] = "development"
+    os.environ["CYBERRECON_BIND_HOST"] = "127.0.0.1"
+
+    server_app = create_app({"TESTING": True, "CSRF_PROTECTION_ENABLED": False})
+    server = werkzeug.serving.make_server("127.0.0.1", port, server_app)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    base_url = f"http://127.0.0.1:{port}"
+    ready = False
+    for _ in range(50):
+        try:
+            r = requests.get(base_url, timeout=0.5)
+            if r.status_code == 200:
+                ready = True
+                break
+        except Exception:
+            time.sleep(0.1)
+
+    if not ready:
+        raise RuntimeError(f"Shared e2e server failed to become ready at {base_url}")
+
+    try:
+        yield base_url
+    finally:
+        server.shutdown()
+
+
+@pytest.fixture(scope="session")
+def e2e_playwright():
+    """Playwright driver session fixture."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        yield p
+
+
+@pytest.fixture(scope="session")
+def e2e_browser(e2e_playwright):
+    """Chromium browser launch config with full sandbox and container compatibility flags."""
+    browser = e2e_playwright.chromium.launch(
+        headless=True,
+        args=[
+            "--no-sandbox",
+            "--disable-setuid-sandbox",
+            "--disable-dev-shm-usage",
+            "--disable-gpu",
+        ],
+    )
+    yield browser
+    browser.close()

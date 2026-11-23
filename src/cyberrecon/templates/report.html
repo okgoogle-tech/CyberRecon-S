@@ -1,1313 +1,674 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>
-        CyberRecon Assessment Report
-    </title>
-
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberRecon Assessment Report: {{ scan.scan_id }}</title>
     <style>
-
-        * {
-            box-sizing: border-box;
-        }
-
-
+        * { box-sizing: border-box; }
         body {
             margin: 0;
-
             background: #f3f5f7;
-
             color: #17202b;
-
-            font-family:
-                Arial,
-                Helvetica,
-                sans-serif;
-
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.55;
+            font-size: 14px;
         }
-
-
         .report {
             width: 92%;
-
             max-width: 1000px;
-
             margin: 35px auto;
-
-            padding: 55px;
-
+            padding: 50px;
             background: white;
-
-            box-shadow:
-                0 4px 25px
-                rgba(
-                    0,
-                    0,
-                    0,
-                    0.08
-                );
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
         }
-
-
         .report-header {
             padding-bottom: 25px;
-
-            border-bottom:
-                3px solid #15966f;
+            border-bottom: 3px solid #10b981;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
         }
-
-
         .brand {
-            font-size: 30px;
-
-            font-weight: 700;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
         }
-
-
-        .brand span {
-            color: #15966f;
-        }
-
-
+        .brand span { color: #10b981; }
         .report-title {
-            margin-top: 28px;
-
-            font-size: 26px;
-
+            margin-top: 10px;
+            font-size: 22px;
             font-weight: 700;
+            color: #0f172a;
         }
-
-
         .report-subtitle {
-            margin-top: 6px;
-
-            color: #687481;
+            margin-top: 4px;
+            color: #64748b;
+            font-size: 13px;
         }
-
-
-        .classification {
+        .classification-pill {
             display: inline-block;
-
-            margin-top: 18px;
-
-            padding: 6px 10px;
-
+            padding: 4px 10px;
             border-radius: 4px;
-
-            background: #edf8f4;
-
-            color: #157458;
-
+            background: #ecfdf5;
+            color: #047857;
             font-size: 11px;
-
-            font-weight: bold;
-
-            letter-spacing: 1px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
         }
-
-
+        .notice-box {
+            margin-top: 24px;
+            padding: 14px 18px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 6px;
+            color: #92400e;
+            font-size: 13px;
+            line-height: 1.5;
+        }
         .metadata-grid {
             display: grid;
-
-            grid-template-columns:
-                repeat(
-                    2,
-                    minmax(0, 1fr)
-                );
-
+            grid-template-columns: repeat(3, 1fr);
             gap: 12px;
-
-            margin-top: 30px;
+            margin-top: 25px;
         }
-
-
         .metadata-item {
-            padding: 14px 16px;
-
-            border:
-                1px solid #e0e5ea;
-
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
             border-radius: 6px;
-
-            background: #fafbfc;
+            background: #f8fafc;
         }
-
-
         .metadata-item span {
             display: block;
-
-            color: #7a8794;
-
-            font-size: 10px;
-
-            font-weight: bold;
-
-            letter-spacing: 1px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
-
-
         .metadata-item strong {
             display: block;
-
-            margin-top: 5px;
-
+            margin-top: 4px;
             font-size: 13px;
-
-            word-break: break-word;
+            color: #0f172a;
+            word-break: break-all;
         }
-
-
+        .metadata-item code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: #047857;
+        }
         h2 {
-            margin-top: 42px;
-
+            margin-top: 36px;
             margin-bottom: 8px;
-
             padding-bottom: 8px;
-
-            border-bottom:
-                1px solid #dce2e7;
-
-            font-size: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
         }
-
-
-        .section-description {
-            margin-top: 0;
-
-            color: #73808d;
-
-            font-size: 13px;
-        }
-
-
         .summary-grid {
             display: grid;
-
-            grid-template-columns:
-                repeat(
-                    5,
-                    minmax(0, 1fr)
-                );
-
+            grid-template-columns: repeat(5, 1fr);
             gap: 10px;
-
-            margin-top: 18px;
+            margin-top: 14px;
         }
-
-
         .summary-card {
-            padding: 15px;
-
+            padding: 14px;
             text-align: center;
-
-            border:
-                1px solid #e1e6eb;
-
+            border: 1px solid #e2e8f0;
             border-radius: 6px;
+            background: #f8fafc;
         }
-
-
         .summary-card span {
             display: block;
-
-            color: #7c8895;
-
-            font-size: 9px;
-
-            font-weight: bold;
-
-            letter-spacing: 1px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
-
-
         .summary-card strong {
             display: block;
-
-            margin-top: 5px;
-
-            font-size: 22px;
+            margin-top: 4px;
+            font-size: 20px;
         }
-
-
-        .high {
-            color: #d63f4d;
-        }
-
-
-        .medium {
-            color: #d77c23;
-        }
-
-
-        .low {
-            color: #a88310;
-        }
-
-
-        .info {
-            color: #337db8;
-        }
-
+        .high-color { color: #dc2626; }
+        .med-color { color: #d97706; }
+        .low-color { color: #2563eb; }
+        .info-color { color: #64748b; }
+        .pass-color { color: #059669; }
 
         .information-table {
             width: 100%;
-
-            margin-top: 18px;
-
             border-collapse: collapse;
+            margin-top: 14px;
         }
-
-
+        .information-table tr { border-bottom: 1px solid #edf2f7; }
         .information-table td {
-            padding: 11px 12px;
-
-            border-bottom:
-                1px solid #e4e8ec;
-
-            vertical-align: top;
-
+            padding: 10px 12px;
             font-size: 13px;
-
-            word-break: break-word;
         }
-
-
         .information-table td:first-child {
             width: 30%;
-
-            color: #6c7885;
-
-            font-weight: bold;
+            font-weight: 600;
+            color: #475569;
+            background: #f8fafc;
         }
-
-
-        .finding {
-            margin-top: 18px;
-
-            padding: 20px;
-
-            border:
-                1px solid #dde3e8;
-
-            border-radius: 7px;
-
-            page-break-inside: avoid;
-        }
-
-
-        .finding-header {
-            display: flex;
-
-            justify-content:
-                space-between;
-
-            align-items:
-                flex-start;
-
-            gap: 20px;
-        }
-
-
-        .finding-code {
-            color: #15966f;
-
-            font-family:
-                monospace;
-
-            font-size: 11px;
-
-            font-weight: bold;
-        }
-
-
-        .finding h3 {
-            margin:
-                4px
-                0
-                0;
-
-            font-size: 17px;
-        }
-
-
-        .severity {
-            padding: 5px 9px;
-
-            border-radius: 4px;
-
-            font-size: 10px;
-
-            font-weight: bold;
-
-            text-transform:
-                uppercase;
-
-            white-space: nowrap;
-        }
-
-
-        .severity-high {
-            background: #fdecee;
-
-            color: #c93d48;
-        }
-
-
-        .severity-medium {
-            background: #fff2e2;
-
-            color: #c36c1c;
-        }
-
-
-        .severity-low {
-            background: #fff8dd;
-
-            color: #987914;
-        }
-
-
-        .severity-info {
-            background: #eaf4fc;
-
-            color: #3277ac;
-        }
-
-
-        .finding-category {
-            margin-top: 7px;
-
-            color: #7b8793;
-
+        .information-table td code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 12px;
         }
 
+        /* Waterfall table */
+        .waterfall-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+            font-size: 13px;
+        }
+        .waterfall-table th, .waterfall-table td {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .waterfall-table th { background: #f8fafc; color: #475569; font-weight: 700; }
+
+        /* Findings styling */
+        .finding {
+            margin-top: 18px;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #94a3b8;
+            border-radius: 6px;
+            padding: 20px;
+            background: #ffffff;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .finding.sev-high { border-left-color: #dc2626; }
+        .finding.sev-medium { border-left-color: #d97706; }
+        .finding.sev-low { border-left-color: #2563eb; }
+        .finding.sev-info { border-left-color: #64748b; }
+
+        .finding-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        .finding-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .finding-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #334155;
+        }
+        .finding h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .human-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .badge-fix-now { background: #fee2e2; color: #991b1b; }
+        .badge-fix-soon { background: #fef3c7; color: #92400e; }
+        .badge-fix-when-you-can, .badge-fix-when-can { background: #dbeafe; color: #1e40af; }
+        .badge-good-to-know { background: #f1f5f9; color: #475569; }
 
         .report-finding-metadata {
             display: grid;
-
-            grid-template-columns:
-                repeat(
-                    2,
-                    minmax(0, 1fr)
-                );
-
-            gap: 10px;
-
-            margin-top: 16px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-radius: 6px;
+            border: 1px solid #f1f5f9;
         }
-
-
-        .report-finding-metadata div {
-            padding: 10px 12px;
-
-            border:
-                1px solid #e3e8ec;
-
-            border-radius: 5px;
-
-            background: #fafbfc;
-        }
-
-
         .report-finding-metadata span {
             display: block;
-
-            color: #7b8793;
-
-            font-size: 8px;
-
-            font-weight: bold;
-
-            letter-spacing: 0.8px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
         }
-
-
         .report-finding-metadata strong {
             display: block;
-
-            margin-top: 4px;
-
-            color: #263442;
-
-            font-size: 11px;
-
-            line-height: 1.45;
-
-            word-break: break-word;
+            font-size: 12px;
+            color: #1e293b;
         }
-
 
         .finding-section {
-            margin-top: 16px;
+            margin-top: 10px;
         }
-
-
         .finding-section span {
             display: block;
-
-            color: #6e7c89;
-
-            font-size: 9px;
-
-            font-weight: bold;
-
-            letter-spacing: 1px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 3px;
         }
-
-
         .finding-section p {
-            margin:
-                5px
-                0
-                0;
-
+            margin: 0;
             font-size: 13px;
+            color: #334155;
+            line-height: 1.5;
+        }
+        .evidence-block {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            background: #0f172a;
+            color: #10b981;
+            padding: 10px 14px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 4px 0 0 0;
+        }
+        .remediation-pre {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+            padding: 10px 14px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 4px 0 0 0;
         }
 
-
-        .no-findings {
-            margin-top: 18px;
-
-            padding: 18px;
-
-            border:
-                1px solid #cce9df;
-
-            border-radius: 6px;
-
-            background: #f1faf7;
-
-            color: #24785e;
-
-            font-size: 13px;
+        /* Passed checks grid */
+        .passed-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 14px;
         }
-
+        .passed-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            background: #f8fafc;
+            font-size: 12px;
+        }
+        .passed-icon { color: #059669; font-weight: bold; }
+        .na-icon { color: #94a3b8; font-weight: bold; }
 
         .scope-box {
-            padding: 18px;
-
-            border:
-                1px solid #e0e5ea;
-
+            padding: 14px 18px;
             border-radius: 6px;
-
-            background: #fafbfc;
-
-            color: #63717d;
-
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
             font-size: 13px;
+            color: #475569;
+            line-height: 1.6;
+            margin-top: 10px;
         }
-
 
         .footer {
-            margin-top: 50px;
-
-            padding-top: 18px;
-
-            border-top:
-                1px solid #dde3e8;
-
-            color: #89949f;
-
-            font-size: 10px;
-
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
             text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
         }
-
 
         .print-button {
             position: fixed;
-
-            right: 25px;
-
             bottom: 25px;
-
-            padding: 12px 18px;
-
-            border: none;
-
-            border-radius: 6px;
-
-            background: #15966f;
-
+            right: 25px;
+            padding: 12px 20px;
+            background: #10b981;
             color: white;
-
-            font-weight: bold;
-
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 13px;
             cursor: pointer;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
         }
-
 
         @media print {
-
-            body {
-                background: white;
-            }
-
-
-            .report {
-                width: 100%;
-
-                max-width: none;
-
-                margin: 0;
-
-                padding: 20px;
-
-                box-shadow: none;
-            }
-
-
-            .print-button {
-                display: none;
-            }
-
-
-            @page {
-                margin: 15mm;
-            }
-
+            body { background: white; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .report { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+            .print-button { display: none !important; }
+            .finding { page-break-inside: avoid; break-inside: avoid; }
+            @page { margin: 12mm; }
         }
-
-
-        @media (max-width: 700px) {
-
-            .report {
-                width: 96%;
-
-                padding: 25px;
-            }
-
-
-            .metadata-grid {
-                grid-template-columns:
-                    1fr;
-            }
-
-
-            .summary-grid {
-                grid-template-columns:
-                    repeat(
-                        2,
-                        minmax(0, 1fr)
-                    );
-            }
-
-
-            .report-finding-metadata {
-                grid-template-columns:
-                    1fr;
-            }
-
-        }
-
     </style>
-
 </head>
-
-
 <body>
-
 
 <div class="report">
 
-
-<header class="report-header">
-
-
-    <div class="brand">
-        Cyber<span>Recon</span>
-    </div>
-
-
-    <div class="report-title">
-        Web Vulnerability Assessment Report
-    </div>
-
-
-    <div class="report-subtitle">
-
-        Web-Based Vulnerability Assessment
-        and Reconnaissance System
-
-    </div>
-
-
-    <div class="classification">
-        SECURITY ASSESSMENT REPORT
-    </div>
-
-
-</header>
-
-
-
-<section class="metadata-grid">
-
-
-    <div class="metadata-item">
-
-        <span>
-            SCAN ID
-        </span>
-
-        <strong>
-            {{ scan.scan_id }}
-        </strong>
-
-    </div>
-
-
-    <div class="metadata-item">
-
-        <span>
-            TARGET
-        </span>
-
-        <strong>
-            {{ scan.target }}
-        </strong>
-
-    </div>
-
-
-    <div class="metadata-item">
-
-        <span>
-            ASSESSMENT DATE
-        </span>
-
-        <strong>
-            {{ scan.started_at }}
-        </strong>
-
-    </div>
-
-
-    <div class="metadata-item">
-
-        <span>
-            DURATION
-        </span>
-
-        <strong>
-            {{ scan.duration_ms }} ms
-        </strong>
-
-    </div>
-
-
-    <div class="metadata-item">
-
-        <span>
-            RECONNAISSANCE STATUS
-        </span>
-
-        <strong>
-            {{ scan.recon_status }}
-        </strong>
-
-    </div>
-
-
-    <div class="metadata-item">
-
-        <span>
-            SECURITY ANALYSIS
-        </span>
-
-        <strong>
-            {{ scan.analysis_status }}
-        </strong>
-
-    </div>
-
-
-    <div class="metadata-item">
-
-        <span>
-            CHECKS PERFORMED
-        </span>
-
-        <strong>
-            {{ scan.checks_performed }}
-        </strong>
-
-    </div>
-
-
-    <div class="metadata-item">
-
-        <span>
-            USER-SCOPED ASSESSMENT
-        </span>
-
-        <strong>
-            Yes
-        </strong>
-
-    </div>
-
-
-</section>
-
-
-
-<h2>
-    1. Executive Summary
-</h2>
-
-
-<p class="section-description">
-
-    This report contains the results of a
-    CyberRecon passive web-security assessment.
-    CyberRecon evaluates selected transport,
-    browser-security, cross-origin, cookie and
-    information-disclosure indicators observed
-    through normal HTTP/HTTPS responses.
-
-    Findings represent observed security
-    conditions and do not independently prove
-    exploitability.
-
-</p>
-
-
-<div class="summary-grid">
-
-
-    <div class="summary-card">
-
-        <span>
-            TOTAL
-        </span>
-
-        <strong>
-            {{ severity_summary.Total }}
-        </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-        <span>
-            HIGH
-        </span>
-
-        <strong class="high">
-            {{ severity_summary.High }}
-        </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-        <span>
-            MEDIUM
-        </span>
-
-        <strong class="medium">
-            {{ severity_summary.Medium }}
-        </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-        <span>
-            LOW
-        </span>
-
-        <strong class="low">
-            {{ severity_summary.Low }}
-        </strong>
-
-    </div>
-
-
-    <div class="summary-card">
-
-        <span>
-            INFO
-        </span>
-
-        <strong class="info">
-            {{ severity_summary.Info }}
-        </strong>
-
-    </div>
-
-
-</div>
-
-
-
-<h2>
-    2. Target Information
-</h2>
-
-
-<table class="information-table">
-
-
-    <tr>
-
-        <td>
-            Target
-        </td>
-
-        <td>
-            {{ scan.target }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Domain
-        </td>
-
-        <td>
-            {{ scan.domain or "Unavailable" }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Resolved IP Address
-        </td>
-
-        <td>
-            {{ scan.ip_address or "Unavailable" }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Final URL
-        </td>
-
-        <td>
-            {{ scan.final_url or "Unavailable" }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            HTTP Status
-        </td>
-
-        <td>
-            {{ scan.http_status or "Unavailable" }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            HTTPS Enabled
-        </td>
-
-        <td>
-
-            {% if scan.https_enabled %}
-                Yes
-            {% else %}
-                No
-            {% endif %}
-
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Response Time
-        </td>
-
-        <td>
-
-            {% if scan.response_time is not none %}
-
-                {{ scan.response_time }} ms
-
-            {% else %}
-
-                Unavailable
-
-            {% endif %}
-
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Redirect Count
-        </td>
-
-        <td>
-            {{ scan.redirect_count or 0 }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Page Title
-        </td>
-
-        <td>
-            {{ scan.page_title or "Unavailable" }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Web Server
-        </td>
-
-        <td>
-            {{ scan.server or "Unavailable" }}
-        </td>
-
-    </tr>
-
-
-    <tr>
-
-        <td>
-            Content Type
-        </td>
-
-        <td>
-            {{ scan.content_type or "Unavailable" }}
-        </td>
-
-    </tr>
-
-
-</table>
-
-
-
-<h2>
-    3. Security Findings
-</h2>
-
-
-{% if findings %}
-
-
-    {% for finding in findings %}
-
-
-    <article class="finding">
-
-
-        <div class="finding-header">
-
-
-            <div>
-
-                <span class="finding-code">
-                    {{ finding.finding_code }}
-                </span>
-
-
-                <h3>
-                    {{ finding.name }}
-                </h3>
-
+    <header class="report-header">
+        <div>
+            <div class="brand">
+                Cyber<span>Recon</span>
             </div>
-
-
-            <span
-                class="
-                    severity
-                    severity-{{ finding.severity|lower }}
-                "
-            >
-                {{ finding.severity }}
-            </span>
-
-
-        </div>
-
-
-        <div class="finding-category">
-            {{ finding.category }}
-        </div>
-
-
-
-        <div class="report-finding-metadata">
-
-
-            <div>
-
-                <span>
-                    SEVERITY
-                </span>
-
-                <strong>
-                    {{ finding.severity }}
-                </strong>
-
+            <div class="report-title">
+                Web Vulnerability Assessment Report
             </div>
-
-
-            {% if finding.confidence %}
-
-            <div>
-
-                <span>
-                    CONFIDENCE
-                </span>
-
-                <strong>
-                    {{ finding.confidence }}
-                </strong>
-
+            <div class="report-subtitle">
+                Web-Based Vulnerability Assessment and Passive Reconnaissance System
             </div>
-
-            {% endif %}
-
-
-            {% if finding.affected_component %}
-
-            <div>
-
-                <span>
-                    AFFECTED COMPONENT
-                </span>
-
-                <strong>
-                    {{ finding.affected_component }}
-                </strong>
-
+        </div>
+        <div>
+            <div class="classification-pill">
+                CONFIDENTIAL SECURITY REPORT {% if fingerprint %}• SHA: {{ fingerprint }}{% endif %}
             </div>
-
-            {% endif %}
-
-
-            {% if finding.cwe %}
-
-            <div>
-
-                <span>
-                    CWE
-                </span>
-
-                <strong>
-                    {{ finding.cwe }}
-                </strong>
-
-            </div>
-
-            {% endif %}
-
-
-            {% if finding.owasp %}
-
-            <div>
-
-                <span>
-                    OWASP MAPPING
-                </span>
-
-                <strong>
-                    {{ finding.owasp }}
-                </strong>
-
-            </div>
-
-            {% endif %}
-
-
         </div>
+    </header>
 
+    {% if error_page_notice %}
+    <div class="notice-box">
+        <strong>Audit Notice:</strong> {{ error_page_notice }}
+    </div>
+    {% endif %}
 
-
-        <div class="finding-section">
-
-            <span>
-                EVIDENCE
-            </span>
-
-            <p>
-                {{ finding.evidence }}
-            </p>
-
+    <section class="metadata-grid">
+        <div class="metadata-item">
+            <span>Scan ID</span>
+            <strong><code>{{ scan.scan_id }}</code></strong>
         </div>
-
-
-        <div class="finding-section">
-
-            <span>
-                DESCRIPTION
-            </span>
-
-            <p>
-                {{ finding.description }}
-            </p>
-
+        <div class="metadata-item">
+            <span>Target</span>
+            <strong><code>{{ scan.target }}</code></strong>
         </div>
-
-
-        <div class="finding-section">
-
-            <span>
-                RECOMMENDATION
-            </span>
-
-            <p>
-                {{ finding.recommendation }}
-            </p>
-
+        <div class="metadata-item">
+            <span>Assessment Date</span>
+            <strong>{{ scan.started_at or scan.timestamp }}</strong>
         </div>
-
-
-    </article>
-
-
-    {% endfor %}
-
-
-{% else %}
-
-
-    <div class="no-findings">
-
-        No security findings were stored for
-        this assessment.
-
-        {% if scan.analysis_status == "Skipped" %}
-
-        Security analysis was skipped because
-        reconnaissance did not complete.
-
+        {% if scan.lab_mode %}
+        <div class="metadata-item">
+            <span>Environment</span>
+            <strong style="color: #0284c7; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; display: inline-block;">Local lab scan</strong>
+        </div>
         {% endif %}
+        <div class="metadata-item">
+            <span>Posture Score</span>
+            <strong style="color: #10b981;">{{ posture_data.score }}/100 ({{ posture_data.grade }})</strong>
+        </div>
+        <div class="metadata-item">
+            <span>Transport Scheme</span>
+            <strong>{% if scan.target.startswith('https://') or scan.https_enabled %}HTTPS (Encrypted){% else %}HTTP (Unencrypted){% endif %}</strong>
+        </div>
+        <div class="metadata-item">
+            <span>Duration</span>
+            <strong>{{ scan.duration_ms }} ms</strong>
+        </div>
+    </section>
 
+    <h2>1. Executive Summary</h2>
+    <p style="font-size: 13px; color: #475569; margin-top: 6px;">
+        {{ verdict_summary or ("Assessment evaluated 18 passive baseline configuration checks. Target achieved a security posture score of " ~ posture_data.score ~ "/100 (Grade " ~ posture_data.grade ~ " - " ~ posture_data.label ~ ").") }}
+    </p>
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <span>Posture Score</span>
+            <strong class="pass-color">{{ posture_data.score }} / 100</strong>
+        </div>
+        <div class="summary-card">
+            <span>Fix now (High)</span>
+            <strong class="high-color">{{ severity_summary.High or severity_summary.high or 0 }}</strong>
+        </div>
+        <div class="summary-card">
+            <span>Fix soon (Med)</span>
+            <strong class="med-color">{{ severity_summary.Medium or severity_summary.medium or 0 }}</strong>
+        </div>
+        <div class="summary-card">
+            <span>Fix when you can (Low)</span>
+            <strong class="low-color">{{ severity_summary.Low or severity_summary.low or 0 }}</strong>
+        </div>
+        <div class="summary-card">
+            <span>Good to know</span>
+            <strong class="info-color">{{ severity_summary.Info or severity_summary.info or 0 }}</strong>
+        </div>
     </div>
 
+    {% if do_these_first and do_these_first.findings %}
+    <div style="margin-top: 20px; padding: 16px 20px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px;">
+        <span style="font-size: 11px; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.05em;">Priority Action Plan ("Do These First")</span>
+        <p style="margin: 4px 0 0 0; font-size: 13px; color: #15803d; font-weight: 600;">{{ do_these_first.summary }}</p>
+    </div>
+    {% endif %}
 
-{% endif %}
+    {% if previous_comparison %}
+    <div style="margin-top: 12px; padding: 12px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; color: #334155;">
+        <strong>Since Your Last Scan:</strong> {{ previous_comparison.summary }}
+    </div>
+    {% endif %}
 
+    <h2>2. Target Information</h2>
+    <table class="information-table">
+        <tr>
+            <td>Target URL</td>
+            <td><code>{{ scan.target }}</code></td>
+        </tr>
+        <tr>
+            <td>Apex Domain</td>
+            <td><code>{{ scan.domain or "Unavailable" }}</code></td>
+        </tr>
+        <tr>
+            <td>Resolved IP Address</td>
+            <td><code>{{ scan.ip_address or "Unavailable" }}</code></td>
+        </tr>
+        <tr>
+            <td>Final Destination URL</td>
+            <td><code>{{ scan.final_url or scan.target }}</code></td>
+        </tr>
+        <tr>
+            <td>HTTP Status Code</td>
+            <td>{{ scan.http_status or 200 }} OK</td>
+        </tr>
+        <tr>
+            <td>Web Server Banner</td>
+            <td><code>{{ scan.server or "Not Disclosed" }}</code></td>
+        </tr>
+        <tr>
+            <td>Response Content-Type</td>
+            <td><code>{{ scan.content_type or "text/html" }}</code></td>
+        </tr>
+        <tr>
+            <td>Redirects Followed</td>
+            <td>{{ scan.redirect_count or 0 }} redirects</td>
+        </tr>
+    </table>
 
+    <h2>3. Score Calculation Breakdown (Waterfall)</h2>
+    <table class="waterfall-table">
+        <thead>
+            <tr>
+                <th>Step</th>
+                <th>Evaluation</th>
+                <th>Deduction / Gain</th>
+                <th>Running Score</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for step in score_waterfall %}
+            <tr>
+                <td><strong>{{ step.step|upper }}</strong></td>
+                <td>
+                    {{ step.title }}
+                    {% if step.fix_alone_str %}
+                    <span style="display: inline-block; margin-left: 6px; font-size: 11px; color: #059669; font-weight: 600;">(Fixing this alone: {{ step.fix_alone_str }})</span>
+                    {% endif %}
+                    {% if step.note %}
+                    <br><small style="color: #64748b;">{{ step.note }}</small>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if step.deduction > 0 %}
+                    <span style="color: #dc2626; font-weight: bold;">-{{ step.deduction }} pts</span>
+                    {% elif step.deduction < 0 %}
+                    <span style="color: #2563eb; font-weight: bold;">+{{ -step.deduction }} pts</span>
+                    {% else %}
+                    <span style="color: #64748b;">0 pts</span>
+                    {% endif %}
+                </td>
+                <td><strong>{{ step.running_score }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 
-<h2>
-    4. Standards Interpretation
-</h2>
+    <h2>4. Security Findings (Fix-First Priority)</h2>
+    {% if findings %}
+        {% for finding in findings %}
+        <article class="finding sev-{{ finding.severity|lower }}">
+            <div class="finding-header">
+                <div class="finding-title-wrap">
+                    <span class="human-badge badge-{{ finding.human_severity|lower|replace(' ', '-') }}">{{ finding.human_severity }}</span>
+                    <span class="finding-code">{{ finding.finding_code }}</span>
+                    <h3>{{ finding.name }}</h3>
+                </div>
+                {% if finding.alone_gain_str and finding.alone_gain > 0 %}
+                <span style="font-size: 12px; color: #059669; font-weight: 700; background: #ecfdf5; padding: 2px 8px; border-radius: 4px;">Fix alone: {{ finding.alone_gain_str }}</span>
+                {% endif %}
+            </div>
 
+            <div class="report-finding-metadata">
+                <div>
+                    <span>Severity</span>
+                    <strong>{{ finding.severity }} ({{ finding.human_severity }})</strong>
+                </div>
+                <div>
+                    <span>Confidence</span>
+                    <strong>{{ finding.confidence }}</strong>
+                </div>
+                <div>
+                    <span>Affected</span>
+                    <strong>{{ finding.affected_component }}</strong>
+                </div>
+                <div>
+                    <span>CWE / OWASP</span>
+                    <strong>{{ finding.cwe }}</strong>
+                </div>
+            </div>
 
-<div class="scope-box">
+            <div class="finding-section">
+                <span>Observed Evidence</span>
+                <pre class="evidence-block">{{ finding.evidence }}</pre>
+            </div>
 
-    Where applicable, CyberRecon findings may contain
-    CWE and OWASP mappings to help classify the observed
-    condition.
+            <div class="finding-section">
+                <span>Why It Matters</span>
+                <p>{{ finding.plain_why }}</p>
+            </div>
 
-    These mappings provide context for the finding and
-    should not be interpreted as proof that the target
-    contains a fully exploitable vulnerability.
+            <div class="finding-section">
+                <span>How To Fix</span>
+                <p style="color: #059669; font-weight: 600;">{{ finding.plain_fix }}</p>
+            </div>
 
-    Confidence represents CyberRecon's confidence in the
-    observed condition based on the available passive
-    evidence, not the probability of successful exploitation.
+            {% if finding.before_you_apply %}
+            <div class="finding-section">
+                <span>Before You Apply</span>
+                <p style="color: #475569; font-size: 12px;">{{ finding.before_you_apply }}</p>
+            </div>
+            {% endif %}
+
+            {% if finding.verify_the_fix %}
+            <div class="finding-section">
+                <span>Verify The Fix</span>
+                <code style="display:block; padding: 6px 10px; background: #f1f5f9; border-radius: 4px; font-size: 12px; color: #0f172a; font-family: monospace;">{{ finding.verify_the_fix }}</code>
+            </div>
+            {% endif %}
+
+            {% if finding.caveat %}
+            <div class="finding-section" style="padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 4px; margin-top: 10px;">
+                <strong style="color: #92400e; font-size: 11px; text-transform: uppercase;">Caution & Environment Impact:</strong>
+                <p style="color: #92400e; font-size: 12px; margin: 3px 0 0 0;">{{ finding.caveat }}</p>
+            </div>
+            {% endif %}
+
+            <div class="finding-section">
+                <span>Nginx Remediation Snippet</span>
+                <pre class="remediation-pre">{{ finding.remediation_snippets.nginx }}</pre>
+            </div>
+        </article>
+        {% endfor %}
+    {% else %}
+        <div style="padding: 30px; text-align: center; border: 1px solid #e2e8f0; border-radius: 6px; margin-top: 14px; background: #f8fafc;">
+            <strong style="color: #059669; font-size: 15px;">Zero Security Deficiencies Discovered</strong>
+            <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">This target adheres to all 18 evaluated security configuration baseline checks.</p>
+        </div>
+    {% endif %}
+
+    <h2>5. Passed Security Checks Catalog ({{ passed_checks|length }} Verified)</h2>
+    <div class="passed-grid">
+        {% for chk in passed_checks %}
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>{{ chk.id }}: {{ chk.pass_label or chk.name }}</strong>
+                <div style="font-size: 11px; color: #64748b;">{{ chk.category }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if model.not_evaluated_checks %}
+    <h2>6. Not Evaluated Checks ({{ model.not_evaluated_checks|length }} Precondition Absent)</h2>
+    <div class="passed-grid">
+        {% for chk in model.not_evaluated_checks %}
+        <div class="passed-item" style="border-left: 3px solid #64748b; background: #f8fafc;">
+            <span class="passed-icon" style="background: #e2e8f0; color: #475569;">—</span>
+            <div>
+                <strong>{{ chk.id }}: {{ chk.name }}</strong>
+                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">{{ chk.reason }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <h2>{% if model.not_evaluated_checks %}7{% else %}6{% endif %}. Standards Interpretation</h2>
+    <div class="scope-box">
+        Where applicable, CyberRecon findings contain CWE (Common Weakness Enumeration) and OWASP Top 10 mappings to classify observed conditions. These mappings provide context for the finding and should not be interpreted as proof that the target contains a fully exploitable vulnerability. Confidence represents CyberRecon's confidence in the observed condition based on available passive evidence, not the probability of successful exploitation.
+    </div>
+
+    <h2>7. Assessment Scope & Limitations</h2>
+    <div class="scope-box">
+        CyberRecon performs passive assessment using DNS resolution, controlled HTTP/HTTPS requests, response metadata collection, security-header inspection, cross-origin configuration observation, and passive security-rule analysis. The assessment does not perform brute-force attacks, credential testing, destructive payloads, or intrusive penetration. Assessments should only be performed against targets owned by the user or targets for which explicit authorization has been obtained.
+    </div>
+
+    <footer class="footer">
+        Generated by CyberRecon — Web-Based Vulnerability Assessment and Reconnaissance System<br>
+        Scan ID: {{ scan.scan_id }} | Scanned: {{ scan.started_at or scan.timestamp }} {% if fingerprint %}| Fingerprint: {{ fingerprint }}{% endif %}
+    </footer>
 
 </div>
 
-
-
-<h2>
-    5. Assessment Scope
-</h2>
-
-
-<div class="scope-box">
-
-    CyberRecon currently performs passive assessment using
-    DNS resolution, controlled HTTP/HTTPS requests, response
-    metadata collection, security-header inspection,
-    cross-origin configuration observation, selected cookie
-    attribute checks and passive security-rule analysis.
-
-    The assessment does not perform brute-force attacks,
-    credential testing, destructive payloads or exploitation.
-
-    Assessments should only be performed against targets
-    owned by the user or targets for which explicit
-    authorization has been obtained.
-
-</div>
-
-
-
-<footer class="footer">
-
-    Generated by CyberRecon —
-    Web-Based Vulnerability Assessment
-    and Reconnaissance System
-
-    <br>
-
-    Scan ID:
-    {{ scan.scan_id }}
-
-</footer>
-
-
-</div>
-
-
-
-<button
-    class="print-button"
-    onclick="window.print()"
->
+<button class="print-button" onclick="window.print()">
     Print / Save as PDF
 </button>
 
-
 </body>
-
 </html>

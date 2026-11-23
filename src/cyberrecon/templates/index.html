@@ -12,7 +12,9 @@
 <!-- Ambient Aurora Mesh Background & Grid -->
 <div class="aurora-bg" aria-hidden="true">
     <div class="aurora-mesh"></div>
+    <div class="hero-center-glow"></div>
     <div class="grid-overlay"></div>
+    <div class="noise-overlay"></div>
     <div class="cursor-spotlight-layer" id="hero-spotlight"></div>
 </div>
 
@@ -31,6 +33,7 @@
                     &larr; Back to Dashboard
                 </a>
             </div> -->
+
             {% endif %}
 
             <!-- 1. Small Pill (28px tall, 12px text, pulsing dot) -->
@@ -53,14 +56,20 @@
             <!-- 4. One Input Pill (Inside-field Start Assessment Button) -->
             <form id="hero-target-form" action="{{ url_for('scan') }}" method="POST" class="hero-input-form" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="hero-input-glow-bg" aria-hidden="true"></div>
 
                 <div class="hero-input-pill" id="input-pill-wrap">
                     <span class="hero-globe-icon" aria-hidden="true">
                         {{ ui.icon('globe', 20) }}
                     </span>
 
+                    <span id="hero-prefix-chip" class="hero-prefix-chip" aria-label="HTTPS is tried first (falls back to HTTP)" title="HTTPS is tried first (falls back to HTTP)">
+                        https://
+                        <span class="chip-tooltip" role="tooltip">HTTPS is tried first</span>
+                    </span>
+
                     <input type="text" id="target" name="target" class="hero-input-field mono"
-                        placeholder="example.com or https://example.com" value="{{ target or '' }}" autocomplete="off"
+                        placeholder="example.com or http(s)://example.com" value="{{ target or '' }}" autocomplete="off"
                         spellcheck="false" required aria-label="Target hostname or URL"
                         aria-describedby="hero-inline-error">
 
@@ -73,6 +82,19 @@
                             <polyline points="12 5 19 12 12 19"></polyline>
                         </svg>
                     </button>
+                </div>
+
+                <!-- Quiet Secondary Action Link: See a preview (directly under input with 12px gap) -->
+                <div class="hero-preview-action">
+                    <a href="#product-shot-wrap" id="hero-preview-link" class="hero-preview-link">
+                        <span>See a preview</span>
+                        <svg class="preview-arrow-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <polyline points="19 12 12 19 5 12"></polyline>
+                        </svg>
+                    </a>
                 </div>
 
                 <!-- Fixed-Height Validation Message Slot (Never visible on first load) -->
@@ -89,7 +111,7 @@
                 </div>
             </form>
 
-            <!-- 5. Microcopy Line -->
+            <!-- 5. Microcopy Line (24px gap after link) -->
             <p class="hero-microcopy">
                 Passive checks only &middot; Authorization required before every scan &middot; <a
                     href="{{ url_for('about') }}#how-it-works">How it works</a>
@@ -123,20 +145,20 @@
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                         <div>
                             <div
-                                style="font-family: var(--font-mono); font-size: 10px; color: var(--color-mint); letter-spacing: 0.08em; text-transform: uppercase;">
+                                style="font-family: var(--font-mono); font-size: 12px; color: var(--color-mint); letter-spacing: 0.04em; text-transform: uppercase;">
                                 Security Command Center</div>
                             <div
                                 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text-primary);">
-                                Posture Telemetry</div>
+                                Security overview</div>
                         </div>
                         <div
-                            style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); background: var(--surface-ink-900); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--hairline);">
+                            style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); background: var(--surface-ink-900); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--hairline);">
                             30d Window
                         </div>
                     </div>
 
                     <!-- Mini Widgets Grid -->
-                    <div
+                    <div class="mini-widgets-grid"
                         style="display: grid; grid-template-columns: 140px 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                         <!-- Mini Posture Ring -->
                         <div
@@ -145,29 +167,28 @@
                                 <svg class="posture-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
                                     <circle class="posture-ring-track" cx="50" cy="50" r="45"></circle>
                                     <circle id="mini-ring-fill" class="posture-ring-fill" cx="50" cy="50" r="45"
-                                        style="stroke-dashoffset: 42;"></circle>
+                                        style="stroke-dashoffset: {% if sample_posture %}{{ (282.743 * (1 - sample_posture.score / 100)) | round }}{% else %}23{% endif %};"></circle>
                                 </svg>
                                 <div class="posture-ring-center">
-                                    <span class="posture-ring-grade" style="font-size: 22px;">A</span>
-                                    <span class="posture-ring-score tabular" style="font-size: 9px;"
-                                        id="mini-stat-score">85/100</span>
+                                    <span class="posture-ring-grade" style="font-size: 22px;">{{ sample_posture.grade if sample_posture else 'A' }}</span>
+                                    <span class="posture-ring-score tabular" style="font-size: 12px;"
+                                        id="mini-stat-score" data-target-score="{{ sample_posture.score if sample_posture else 92 }}">{{ sample_posture.score if sample_posture else 92 }}/100</span>
                                 </div>
                             </div>
                             <span
-                                style="font-size: 10px; color: var(--color-mint); font-weight: 600; margin-top: 4px;">Optimal
-                                Posture</span>
+                                style="font-size: 12px; color: var(--color-mint); font-weight: 600; margin-top: 4px;">{{ sample_posture.label if sample_posture else 'Optimal Posture' }}</span>
                         </div>
 
                         <!-- Mini Tile 1 -->
                         <div
                             style="background: var(--surface-ink-900); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 12px;">
                             <div
-                                style="font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); text-transform: uppercase;">
+                                style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); text-transform: uppercase;">
                                 Assessments</div>
                             <div id="mini-stat-assessments"
                                 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--text-primary); margin: 2px 0;"
                                 class="tabular">14</div>
-                            <div style="font-size: 10px; color: var(--color-mint); font-weight: 600;">&uarr; 100%
+                            <div style="font-size: 12px; color: var(--color-mint); font-weight: 600;">&uarr; 100%
                                 reachable</div>
                         </div>
 
@@ -175,31 +196,31 @@
                         <div
                             style="background: var(--surface-ink-900); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 12px;">
                             <div
-                                style="font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); text-transform: uppercase;">
+                                style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); text-transform: uppercase;">
                                 Open Findings</div>
                             <div id="mini-stat-findings"
                                 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--sev-medium); margin: 2px 0;"
                                 class="tabular">3</div>
-                            <div style="font-size: 10px; color: var(--text-muted);">2 Medium &middot; 1 Low</div>
+                            <div style="font-size: 12px; color: var(--text-muted);">2 Medium &middot; 1 Low</div>
                         </div>
 
                         <!-- Mini Tile 3 -->
                         <div
                             style="background: var(--surface-ink-900); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 12px;">
                             <div
-                                style="font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); text-transform: uppercase;">
+                                style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); text-transform: uppercase;">
                                 Audited Targets</div>
                             <div id="mini-stat-targets"
                                 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--color-cyan); margin: 2px 0;"
                                 class="tabular">4</div>
-                            <div style="font-size: 10px; color: var(--color-mint);">All TLS protected</div>
+                            <div style="font-size: 12px; color: var(--color-mint);">All TLS protected</div>
                         </div>
                     </div>
 
                     <!-- Mini Table Rows -->
                     <div
-                        style="background: var(--surface-ink-900); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 10px 14px; font-family: var(--font-mono); font-size: 11px;">
-                        <div
+                        style="background: var(--surface-ink-900); border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 10px 14px; font-family: var(--font-mono); font-size: 12px;">
+                        <div class="mini-table-header"
                             style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--hairline-subtle); padding-bottom: 6px; color: var(--text-muted);">
                             <span>TARGET</span>
                             <span>GRADE</span>
@@ -209,14 +230,14 @@
                         <div class="mini-table-row mini-row-1"
                             style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--hairline-subtle);">
                             <span style="color: var(--text-primary);">https://app.example.com</span>
-                            <span class="badge badge-pass" style="padding: 1px 6px; font-size: 10px;">GRADE A</span>
+                            <span class="badge badge-pass" style="padding: 1px 6px; font-size: 12px;">GRADE A</span>
                             <span class="tabular text-muted">0 findings</span>
                             <span style="color: var(--color-mint);">Completed</span>
                         </div>
                         <div class="mini-table-row mini-row-2"
                             style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0;">
                             <span style="color: var(--text-primary);">https://portal.secure.org</span>
-                            <span class="badge badge-medium" style="padding: 1px 6px; font-size: 10px;">GRADE B</span>
+                            <span class="badge badge-medium" style="padding: 1px 6px; font-size: 12px;">GRADE B</span>
                             <span class="tabular text-muted">2 findings</span>
                             <span style="color: var(--color-mint);">Completed</span>
                         </div>

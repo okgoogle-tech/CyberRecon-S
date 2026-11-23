@@ -30,9 +30,14 @@ body {
     background-color: var(--bg-base);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    font-size: var(--font-size-base);
+    font-size: 14.5px;
     line-height: var(--leading-normal);
     overflow-x: hidden;
+}
+
+/* Global SVG text readability floor */
+svg text {
+    font-size: 12px;
 }
 
 /* Headings with Balanced Line Breaks */
@@ -176,9 +181,9 @@ select:focus-visible {
     align-items: center;
     gap: 8px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--color-mint);
     margin-bottom: var(--space-3);

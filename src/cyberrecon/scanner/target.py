@@ -1,4 +1,5 @@
 import ipaddress
+import logging
 import os
 import re
 import socket
@@ -11,6 +12,7 @@ from urllib.parse import (
 
 
 ALLOWED_PORTS = {80, 443, 8080, 8443, 5001}
+logger = logging.getLogger("cyberrecon")
 
 
 class UnsafeTargetError(ValueError):
@@ -18,6 +20,162 @@ class UnsafeTargetError(ValueError):
     Raised when a URL resolves to an address that
     CyberRecon is not permitted to request.
     """
+
+
+def is_production_environment():
+    """
+    Determine whether the application is running in production mode.
+    """
+    env = os.environ.get("CYBERRECON_ENV", "").strip().lower()
+    prod_flag = os.environ.get("PRODUCTION", "").strip()
+    return env in ("production", "prod") or prod_flag == "1"
+
+
+def is_loopback_bind():
+    """
+    Determine whether the local server is bound to a loopback address.
+    Defaults to 127.0.0.1.
+    """
+    bind_host = os.environ.get("CYBERRECON_BIND_HOST", "127.0.0.1").strip().lower()
+    if bind_host in ("127.0.0.1", "localhost", "::1"):
+        return True
+    try:
+        ip = ipaddress.ip_address(bind_host)
+        return ip.is_loopback
+    except ValueError:
+        return False
+
+
+def get_lab_mode_config():
+    """
+    Evaluate CYBERRECON_LAB_MODE with production guards.
+    Lab mode is honored ONLY when:
+    - CYBERRECON_LAB_MODE == "1"
+    - CYBERRECON_ENV is not production
+    - The server is bound to a loopback address.
+    Otherwise it is ignored and reports enabled=False.
+    """
+    if os.environ.get("CYBERRECON_LAB_MODE", "0").strip() != "1":
+        return {"enabled": False, "allowlist": [], "raw": "", "reason": "disabled"}
+
+    if is_production_environment():
+        logger.warning(
+            "CYBERRECON_LAB_MODE is ignored because production environment is active."
+        )
+        return {"enabled": False, "allowlist": [], "raw": "", "reason": "production_guard"}
+
+    if not is_loopback_bind():
+        logger.warning(
+            "CYBERRECON_LAB_MODE is ignored because server is not bound to a loopback address."
+        )
+        return {"enabled": False, "allowlist": [], "raw": "", "reason": "non_loopback_bind"}
+
+    raw = os.environ.get("CYBERRECON_LAB_ALLOWLIST", "").strip()
+    allowlist = []
+    if raw:
+        for item in raw.split(","):
+            cleaned = item.strip()
+            if cleaned:
+                allowlist.append(cleaned)
+
+    return {"enabled": True, "allowlist": allowlist, "raw": raw, "reason": "active"}
+
+
+def is_cyberrecon_self(hostname, port, addresses):
+    """
+    Detect if the target is CyberRecon itself to prevent recursive self-scans.
+    Friendly message: 'That is CyberRecon itself'
+    """
+    try:
+        own_port = int(os.environ.get("CYBERRECON_PORT", "5000"))
+    except ValueError:
+        own_port = 5000
+
+    target_port = port if port is not None else 80
+
+    if target_port == own_port:
+        if hostname.lower() in ("localhost", "127.0.0.1", "::1"):
+            return True
+        for addr in addresses:
+            try:
+                ip = ipaddress.ip_address(addr)
+                if ip.is_loopback:
+                    return True
+            except ValueError:
+                pass
+    return False
+
+
+def is_address_allowed_in_lab(ip_object, hostname, port, allowlist):
+    """
+    Validate whether an IP address is permitted in Local Lab mode.
+    - Loopback (127.0.0.0/8, ::1) allowed by default.
+    - RFC1918 private (10/8, 172.16/12, 192.168/16) and private hostnames allowed ONLY if in allowlist.
+    - Link-local (169.254.0.0/16, fe80::/10), 0.0.0.0, multicast are NEVER allowed, even if in allowlist.
+    - Global public IPs are allowed.
+    """
+    # 1. Hard-blocked link-local, unspecified, multicast
+    if ip_object.is_link_local:
+        return False, "link-local"
+    try:
+        if ip_object in ipaddress.ip_network("169.254.0.0/16"):
+            return False, "link-local"
+    except (TypeError, ValueError):
+        pass
+
+    if ip_object.is_unspecified or str(ip_object) == "0.0.0.0":
+        return False, "unspecified"
+
+    if ip_object.is_multicast:
+        return False, "multicast"
+
+    # 2. Loopback allowed by default
+    if ip_object.is_loopback or hostname.lower() == "localhost":
+        return True, "loopback"
+
+    # 3. Global routable allowed
+    if ip_object.is_global:
+        return True, "global"
+
+    # 4. Private networks: check allowlist
+    if ip_object.is_private:
+        target_host_port = f"{hostname}:{port}" if port else hostname
+        for item in allowlist:
+            if "/" in item:
+                try:
+                    net = ipaddress.ip_network(item, strict=False)
+                    if ip_object in net:
+                        return True, "allowlisted_network"
+                except ValueError:
+                    pass
+            else:
+                if item.lower() in (hostname.lower(), target_host_port.lower(), str(ip_object)):
+                    return True, "allowlisted_host"
+                try:
+                    item_ip = ipaddress.ip_address(item)
+                    if item_ip == ip_object:
+                        return True, "allowlisted_ip"
+                except ValueError:
+                    pass
+        return False, "private_not_allowlisted"
+
+    return False, "non-public"
+
+
+def is_lab_target(hostname, addresses):
+    """
+    Determine if a target destination qualifies as a local lab target.
+    """
+    if hostname.lower() == "localhost":
+        return True
+    for addr in addresses:
+        try:
+            ip = ipaddress.ip_address(addr)
+            if ip.is_loopback or ip.is_private:
+                return True
+        except ValueError:
+            pass
+    return False
 
 
 def has_explicit_scheme(raw_target):
@@ -156,7 +314,7 @@ def is_valid_hostname(hostname):
     return True
 
 
-def normalize_target(raw_target):
+def normalize_target(raw_target, is_lab=None):
     """
     Validate and normalize a user-supplied HTTP/HTTPS
     target.
@@ -168,7 +326,8 @@ def normalize_target(raw_target):
     - allows only HTTP/HTTPS
     - rejects credentials embedded in URLs
     - validates hostname/IP
-    - validates ports
+    - validates ports: standard ports {80, 443, 8080, 8443, 5001} normally;
+      any port 1-65535 in lab mode
     - preserves path and query string
     - removes URL fragments
     """
@@ -272,10 +431,20 @@ def normalize_target(raw_target):
             "Target contains an invalid port."
         ) from error
 
-    if port is not None and port not in ALLOWED_PORTS:
-        raise ValueError(
-            f"Port {port} is not permitted. Only standard web ports (80, 443, 8080, 8443) are supported."
-        )
+    if is_lab is None:
+        is_lab = get_lab_mode_config()["enabled"]
+
+    if port is not None:
+        if is_lab:
+            if not (1 <= port <= 65535):
+                raise ValueError(
+                    f"Port {port} is not permitted. Valid port range is 1-65535."
+                )
+        else:
+            if port not in ALLOWED_PORTS:
+                raise ValueError(
+                    f"Port {port} is not permitted. Only standard web ports (80, 443, 8080, 8443) are supported."
+                )
 
 
     # -----------------------------------------------------
@@ -449,6 +618,7 @@ def describe_blocked_address(
 def validate_network_destination(
     target_url,
     allow_private=None,
+    is_lab=None,
 ):
     """
     Resolve and validate a URL before CyberRecon makes
@@ -457,21 +627,23 @@ def validate_network_destination(
     In normal mode every resolved address must be a
     globally routable address.
 
-    This blocks destinations such as:
-    - 127.0.0.0/8
-    - ::1
-    - RFC1918 private networks
-    - link-local addresses
-    - multicast addresses
-    - unspecified/reserved/non-global ranges
+    In lab mode:
+    - loopback (127.0.0.0/8, ::1) allowed by default
+    - RFC1918 private ranges and private hostnames allowed ONLY if in allowlist
+    - link-local (169.254.0.0/16, fe80::/10), 0.0.0.0, multicast NEVER allowed
+    - CyberRecon self-scan blocked: 'That is CyberRecon itself'
 
     All DNS answers are inspected. A hostname that
     resolves to both public and private addresses is
     rejected rather than selecting only the public one.
     """
 
+    if is_lab is None:
+        is_lab = get_lab_mode_config()["enabled"]
+
     normalized_url = normalize_target(
-        target_url
+        target_url,
+        is_lab=is_lab,
     )
 
 
@@ -481,6 +653,7 @@ def validate_network_destination(
 
 
     hostname = parsed.hostname
+    port = parsed.port
 
 
     if hostname is None:
@@ -490,16 +663,81 @@ def validate_network_destination(
         )
 
 
+    addresses = resolve_target_addresses(
+        hostname
+    )
+
+
+    # Check CyberRecon self-scan prevention
+    if is_cyberrecon_self(hostname, port, addresses):
+        raise UnsafeTargetError("That is CyberRecon itself")
+
+
+    if is_lab:
+        cfg = get_lab_mode_config()
+        allowlist = cfg.get("allowlist", [])
+        for address in addresses:
+            try:
+                ip_object = (
+                    ipaddress.ip_address(
+                        address
+                    )
+                )
+            except ValueError as error:
+                raise UnsafeTargetError(
+                    "Target resolved to an "
+                    "invalid IP address."
+                ) from error
+
+            # IPv4 mapped IPv6 check
+            if ip_object.version == 6 and ip_object.ipv4_mapped:
+                ip_check = ip_object.ipv4_mapped
+            else:
+                ip_check = ip_object
+
+            allowed, reason = is_address_allowed_in_lab(
+                ip_check, hostname, port, allowlist
+            )
+            if not allowed:
+                if reason == "link-local":
+                    raise UnsafeTargetError(
+                        "CyberRecon blocked the target "
+                        "because it resolves to a "
+                        f"link-local network address: {address}"
+                    )
+                elif reason == "unspecified":
+                    raise UnsafeTargetError(
+                        "CyberRecon blocked the target "
+                        "because it resolves to an "
+                        f"unspecified network address: {address}"
+                    )
+                elif reason == "multicast":
+                    raise UnsafeTargetError(
+                        "CyberRecon blocked the target "
+                        "because it resolves to a "
+                        f"multicast network address: {address}"
+                    )
+                elif reason == "private_not_allowlisted":
+                    raise UnsafeTargetError(
+                        "CyberRecon blocked the target "
+                        f"because '{address}' is a private address "
+                        "not listed in CYBERRECON_LAB_ALLOWLIST."
+                    )
+                else:
+                    raise UnsafeTargetError(
+                        "CyberRecon blocked the target "
+                        "because it resolves to a "
+                        f"{reason} network address: {address}"
+                    )
+
+        return addresses
+
+
     if allow_private is None:
 
         allow_private = (
             private_targets_allowed()
         )
-
-
-    addresses = resolve_target_addresses(
-        hostname
-    )
 
 
     if allow_private:
@@ -533,23 +771,29 @@ def validate_network_destination(
                 )
             )
 
-
-            raise UnsafeTargetError(
+            msg = (
                 "CyberRecon blocked the target "
                 "because it resolves to a "
                 f"{reason} network address: "
                 f"{address}"
             )
+            if not is_production_environment():
+                msg += ". See Local lab mode in the README."
+
+            raise UnsafeTargetError(msg)
 
         if ip_object.version == 6 and ip_object.ipv4_mapped:
             if not ip_object.ipv4_mapped.is_global:
                 mapped_reason = describe_blocked_address(ip_object.ipv4_mapped)
-                raise UnsafeTargetError(
+                msg = (
                     "CyberRecon blocked the target "
                     "because it resolves to a "
                     f"{mapped_reason} network address: "
                     f"{address}"
                 )
+                if not is_production_environment():
+                    msg += ". See Local lab mode in the README."
+                raise UnsafeTargetError(msg)
 
 
     return addresses

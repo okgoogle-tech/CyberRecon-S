@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberRecon Assessment Report: CR-SPARK-HTTPS</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f3f5f7;
+            color: #17202b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.55;
+            font-size: 14px;
+        }
+        .report {
+            width: 92%;
+            max-width: 1000px;
+            margin: 35px auto;
+            padding: 50px;
+            background: white;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
+        }
+        .report-header {
+            padding-bottom: 25px;
+            border-bottom: 3px solid #10b981;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .brand {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .brand span { color: #10b981; }
+        .report-title {
+            margin-top: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .report-subtitle {
+            margin-top: 4px;
+            color: #64748b;
+            font-size: 13px;
+        }
+        .classification-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: #ecfdf5;
+            color: #047857;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .notice-box {
+            margin-top: 24px;
+            padding: 14px 18px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 6px;
+            color: #92400e;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 25px;
+        }
+        .metadata-item {
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #f8fafc;
+        }
+        .metadata-item span {
+            display: block;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .metadata-item strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 13px;
+            color: #0f172a;
+            word-break: break-all;
+        }
+        .metadata-item code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: #047857;
+        }
+        h2 {
+            margin-top: 36px;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .summary-card {
+            padding: 14px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #f8fafc;
+        }
+        .summary-card span {
+            display: block;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .summary-card strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 20px;
+        }
+        .high-color { color: #dc2626; }
+        .med-color { color: #d97706; }
+        .low-color { color: #2563eb; }
+        .info-color { color: #64748b; }
+        .pass-color { color: #059669; }
+
+        .information-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+        }
+        .information-table tr { border-bottom: 1px solid #edf2f7; }
+        .information-table td {
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+        .information-table td:first-child {
+            width: 30%;
+            font-weight: 600;
+            color: #475569;
+            background: #f8fafc;
+        }
+        .information-table td code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+        }
+
+        /* Waterfall table */
+        .waterfall-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+            font-size: 13px;
+        }
+        .waterfall-table th, .waterfall-table td {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .waterfall-table th { background: #f8fafc; color: #475569; font-weight: 700; }
+
+        /* Findings styling */
+        .finding {
+            margin-top: 18px;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #94a3b8;
+            border-radius: 6px;
+            padding: 20px;
+            background: #ffffff;
+            page-break-inside: avoid;
+        }
+        .finding.sev-high { border-left-color: #dc2626; }
+        .finding.sev-medium { border-left-color: #d97706; }
+        .finding.sev-low { border-left-color: #2563eb; }
+        .finding.sev-info { border-left-color: #64748b; }
+
+        .finding-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        .finding-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .finding-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #334155;
+        }
+        .finding h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .human-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .badge-fix-now { background: #fee2e2; color: #991b1b; }
+        .badge-fix-soon { background: #fef3c7; color: #92400e; }
+        .badge-fix-when { background: #dbeafe; color: #1e40af; }
+        .badge-good-to-know { background: #f1f5f9; color: #475569; }
+
+        .report-finding-metadata {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-radius: 6px;
+            border: 1px solid #f1f5f9;
+        }
+        .report-finding-metadata span {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .report-finding-metadata strong {
+            display: block;
+            font-size: 12px;
+            color: #1e293b;
+        }
+
+        .finding-section {
+            margin-top: 10px;
+        }
+        .finding-section span {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        .finding-section p {
+            margin: 0;
+            font-size: 13px;
+            color: #334155;
+            line-height: 1.5;
+        }
+        .evidence-block {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            background: #0f172a;
+            color: #10b981;
+            padding: 10px 14px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 4px 0 0 0;
+        }
+        .remediation-pre {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+            padding: 10px 14px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 4px 0 0 0;
+        }
+
+        /* Passed checks grid */
+        .passed-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .passed-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            background: #f8fafc;
+            font-size: 12px;
+        }
+        .passed-icon { color: #059669; font-weight: bold; }
+        .na-icon { color: #94a3b8; font-weight: bold; }
+
+        .scope-box {
+            padding: 14px 18px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .print-button {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            padding: 12px 20px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+        }
+
+        @media print {
+            body { background: white; font-size: 12px; }
+            .report { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+            .print-button { display: none; }
+            @page { margin: 12mm; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="report">
+
+    <header class="report-header">
+        <div>
+            <div class="brand">
+                Cyber<span>Recon</span>
+            </div>
+            <div class="report-title">
+                Web Vulnerability Assessment Report
+            </div>
+            <div class="report-subtitle">
+                Web-Based Vulnerability Assessment and Passive Reconnaissance System
+            </div>
+        </div>
+        <div>
+            <div class="classification-pill">
+                CONFIDENTIAL SECURITY REPORT
+            </div>
+        </div>
+    </header>
+
+    
+
+    <section class="metadata-grid">
+        <div class="metadata-item">
+            <span>Scan ID</span>
+            <strong><code>CR-SPARK-HTTPS</code></strong>
+        </div>
+        <div class="metadata-item">
+            <span>Target</span>
+            <strong><code>https://vultest-pro.git</code></strong>
+        </div>
+        <div class="metadata-item">
+            <span>Assessment Date</span>
+            <strong>2026-11-20 18:20:00</strong>
+        </div>
+        <div class="metadata-item">
+            <span>Posture Score</span>
+            <strong style="color: #10b981;">63/100 (D)</strong>
+        </div>
+        <div class="metadata-item">
+            <span>Transport Scheme</span>
+            <strong>HTTPS (Encrypted)</strong>
+        </div>
+        <div class="metadata-item">
+            <span>Duration</span>
+            <strong>340 ms</strong>
+        </div>
+    </section>
+
+    <h2>1. Executive Summary</h2>
+    <p style="font-size: 13px; color: #475569; margin-top: 6px;">
+        Assessment evaluated 18 passive baseline configuration checks. Target achieved a security posture score of 
+        <strong>63/100 (Grade D - Elevated Risk)</strong> with 
+        <strong>5</strong> observed security deficiencies.
+    </p>
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <span>Posture Score</span>
+            <strong class="pass-color">63 / 100</strong>
+        </div>
+        <div class="summary-card">
+            <span>Fix now (High)</span>
+            <strong class="high-color">1</strong>
+        </div>
+        <div class="summary-card">
+            <span>Fix soon (Med)</span>
+            <strong class="med-color">2</strong>
+        </div>
+        <div class="summary-card">
+            <span>Fix when can (Low)</span>
+            <strong class="low-color">1</strong>
+        </div>
+        <div class="summary-card">
+            <span>Good to know</span>
+            <strong class="info-color">1</strong>
+        </div>
+    </div>
+
+    <h2>2. Target Information</h2>
+    <table class="information-table">
+        <tr>
+            <td>Target URL</td>
+            <td><code>https://vultest-pro.git</code></td>
+        </tr>
+        <tr>
+            <td>Apex Domain</td>
+            <td><code>vultest-pro.git</code></td>
+        </tr>
+        <tr>
+            <td>Resolved IP Address</td>
+            <td><code>198.51.100.25</code></td>
+        </tr>
+        <tr>
+            <td>Final Destination URL</td>
+            <td><code>https://vultest-pro.git/</code></td>
+        </tr>
+        <tr>
+            <td>HTTP Status Code</td>
+            <td>200 OK</td>
+        </tr>
+        <tr>
+            <td>Web Server Banner</td>
+            <td><code>nginx/1.24.0 (Ubuntu)</code></td>
+        </tr>
+        <tr>
+            <td>Response Content-Type</td>
+            <td><code>text/html; charset=UTF-8</code></td>
+        </tr>
+        <tr>
+            <td>Redirects Followed</td>
+            <td>0 redirects</td>
+        </tr>
+    </table>
+
+    <h2>3. Score Calculation Breakdown (Waterfall)</h2>
+    <table class="waterfall-table">
+        <thead>
+            <tr>
+                <th>Step</th>
+                <th>Evaluation</th>
+                <th>Deduction</th>
+                <th>Running Score</th>
+            </tr>
+        </thead>
+        <tbody>
+            
+            <tr>
+                <td><strong>BASE</strong></td>
+                <td>Baseline Posture Score<br><small style="color: #64748b;">Initial baseline score prior to findings evaluation.</small></td>
+                <td>
+                    
+                    <span style="color: #64748b;">0 pts</span>
+                    
+                </td>
+                <td><strong>100</strong></td>
+            </tr>
+            
+            <tr>
+                <td><strong>FINDING</strong></td>
+                <td>CR-001: HTTPS Not Enabled<br><small style="color: #64748b;">Fix now penalty: -20 pts</small></td>
+                <td>
+                    
+                    <span style="color: #dc2626; font-weight: bold;">-20 pts</span>
+                    
+                </td>
+                <td><strong>80</strong></td>
+            </tr>
+            
+            <tr>
+                <td><strong>FINDING</strong></td>
+                <td>CR-003: Content Security Policy Missing<br><small style="color: #64748b;">Fix soon penalty: -8 pts</small></td>
+                <td>
+                    
+                    <span style="color: #dc2626; font-weight: bold;">-8 pts</span>
+                    
+                </td>
+                <td><strong>72</strong></td>
+            </tr>
+            
+            <tr>
+                <td><strong>FINDING</strong></td>
+                <td>CR-004: Clickjacking Protection Missing<br><small style="color: #64748b;">Fix soon penalty: -6 pts</small></td>
+                <td>
+                    
+                    <span style="color: #dc2626; font-weight: bold;">-6 pts</span>
+                    
+                </td>
+                <td><strong>66</strong></td>
+            </tr>
+            
+            <tr>
+                <td><strong>FINDING</strong></td>
+                <td>CR-008: Referrer Policy Missing<br><small style="color: #64748b;">Fix when you can penalty: -3 pts</small></td>
+                <td>
+                    
+                    <span style="color: #dc2626; font-weight: bold;">-3 pts</span>
+                    
+                </td>
+                <td><strong>63</strong></td>
+            </tr>
+            
+            <tr>
+                <td><strong>FINDING</strong></td>
+                <td>CR-006: Web Server Information Disclosed<br><small style="color: #64748b;">Good to know penalty: -0 pts</small></td>
+                <td>
+                    
+                    <span style="color: #64748b;">0 pts</span>
+                    
+                </td>
+                <td><strong>63</strong></td>
+            </tr>
+            
+        </tbody>
+    </table>
+
+    <h2>4. Security Findings (Fix-First Priority)</h2>
+    
+        
+        <article class="finding sev-high">
+            <div class="finding-header">
+                <div class="finding-title-wrap">
+                    <span class="human-badge badge-fix-now">Fix now</span>
+                    <span class="finding-code">CR-001</span>
+                    <h3>HTTPS Not Enabled</h3>
+                </div>
+            </div>
+
+            <div class="report-finding-metadata">
+                <div>
+                    <span>Severity</span>
+                    <strong>High (Fix now)</strong>
+                </div>
+                <div>
+                    <span>Confidence</span>
+                    <strong>High</strong>
+                </div>
+                <div>
+                    <span>Affected</span>
+                    <strong>HTTP Headers</strong>
+                </div>
+                <div>
+                    <span>CWE / OWASP</span>
+                    <strong>CWE-319</strong>
+                </div>
+            </div>
+
+            <div class="finding-section">
+                <span>Observed Evidence</span>
+                <pre class="evidence-block">Content-Security-Policy header completely missing from HTTP response</pre>
+            </div>
+
+            <div class="finding-section">
+                <span>Why It Matters</span>
+                <p>Anyone on the same network or Wi-Fi can spy on passwords, view personal data, and tamper with page content.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>How To Fix</span>
+                <p style="color: #059669; font-weight: 600;">Enable TLS encryption and redirect all plain HTTP traffic to HTTPS with a permanent 301 redirect.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>Nginx Remediation Snippet</span>
+                <pre class="remediation-pre">server {
+    listen 80;
+    server_name example.com;
+    return 301 https://$host$request_uri;
+}</pre>
+            </div>
+        </article>
+        
+        <article class="finding sev-medium">
+            <div class="finding-header">
+                <div class="finding-title-wrap">
+                    <span class="human-badge badge-fix-soon">Fix soon</span>
+                    <span class="finding-code">CR-003</span>
+                    <h3>Content Security Policy Missing</h3>
+                </div>
+            </div>
+
+            <div class="report-finding-metadata">
+                <div>
+                    <span>Severity</span>
+                    <strong>Medium (Fix soon)</strong>
+                </div>
+                <div>
+                    <span>Confidence</span>
+                    <strong>High</strong>
+                </div>
+                <div>
+                    <span>Affected</span>
+                    <strong>HTTP Headers</strong>
+                </div>
+                <div>
+                    <span>CWE / OWASP</span>
+                    <strong>CWE-693</strong>
+                </div>
+            </div>
+
+            <div class="finding-section">
+                <span>Observed Evidence</span>
+                <pre class="evidence-block">X-Frame-Options not set, allowing iframe framing</pre>
+            </div>
+
+            <div class="finding-section">
+                <span>Why It Matters</span>
+                <p>Attackers who inject malicious code into the page can steal cookies, capture keystrokes, and hijack accounts.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>How To Fix</span>
+                <p style="color: #059669; font-weight: 600;">Add the Content-Security-Policy header defining trusted script, style, and API connect sources.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>Nginx Remediation Snippet</span>
+                <pre class="remediation-pre">add_header Content-Security-Policy &#34;default-src &#39;self&#39;; script-src &#39;self&#39;; object-src &#39;none&#39;;&#34; always;</pre>
+            </div>
+        </article>
+        
+        <article class="finding sev-medium">
+            <div class="finding-header">
+                <div class="finding-title-wrap">
+                    <span class="human-badge badge-fix-soon">Fix soon</span>
+                    <span class="finding-code">CR-004</span>
+                    <h3>Clickjacking Protection Missing</h3>
+                </div>
+            </div>
+
+            <div class="report-finding-metadata">
+                <div>
+                    <span>Severity</span>
+                    <strong>Medium (Fix soon)</strong>
+                </div>
+                <div>
+                    <span>Confidence</span>
+                    <strong>High</strong>
+                </div>
+                <div>
+                    <span>Affected</span>
+                    <strong>HTTP Headers</strong>
+                </div>
+                <div>
+                    <span>CWE / OWASP</span>
+                    <strong>CWE-1021</strong>
+                </div>
+            </div>
+
+            <div class="finding-section">
+                <span>Observed Evidence</span>
+                <pre class="evidence-block">X-Content-Type-Options missing or not &#39;nosniff&#39;</pre>
+            </div>
+
+            <div class="finding-section">
+                <span>Why It Matters</span>
+                <p>A malicious website can frame this site invisibly and trick visitors into clicking sensitive buttons by mistake.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>How To Fix</span>
+                <p style="color: #059669; font-weight: 600;">Add the X-Frame-Options: DENY header or configure the Content-Security-Policy frame-ancestors directive.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>Nginx Remediation Snippet</span>
+                <pre class="remediation-pre">add_header X-Frame-Options &#34;DENY&#34; always;
+# Or in CSP:
+add_header Content-Security-Policy &#34;frame-ancestors &#39;none&#39;;&#34; always;</pre>
+            </div>
+        </article>
+        
+        <article class="finding sev-low">
+            <div class="finding-header">
+                <div class="finding-title-wrap">
+                    <span class="human-badge badge-fix-when-you-can">Fix when you can</span>
+                    <span class="finding-code">CR-008</span>
+                    <h3>Referrer Policy Missing</h3>
+                </div>
+            </div>
+
+            <div class="report-finding-metadata">
+                <div>
+                    <span>Severity</span>
+                    <strong>Low (Fix when you can)</strong>
+                </div>
+                <div>
+                    <span>Confidence</span>
+                    <strong>High</strong>
+                </div>
+                <div>
+                    <span>Affected</span>
+                    <strong>HTTP Headers</strong>
+                </div>
+                <div>
+                    <span>CWE / OWASP</span>
+                    <strong>CWE-200</strong>
+                </div>
+            </div>
+
+            <div class="finding-section">
+                <span>Observed Evidence</span>
+                <pre class="evidence-block">Strict-Transport-Security preload directive missing</pre>
+            </div>
+
+            <div class="finding-section">
+                <span>Why It Matters</span>
+                <p>Private page URLs containing search terms, session tokens, or user IDs can leak to third-party domains.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>How To Fix</span>
+                <p style="color: #059669; font-weight: 600;">Add the Referrer-Policy: strict-origin-when-cross-origin header to send only origin domains across sites.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>Nginx Remediation Snippet</span>
+                <pre class="remediation-pre">add_header Referrer-Policy &#34;strict-origin-when-cross-origin&#34; always;</pre>
+            </div>
+        </article>
+        
+        <article class="finding sev-info">
+            <div class="finding-header">
+                <div class="finding-title-wrap">
+                    <span class="human-badge badge-good-to-know">Good to know</span>
+                    <span class="finding-code">CR-006</span>
+                    <h3>Web Server Information Disclosed</h3>
+                </div>
+            </div>
+
+            <div class="report-finding-metadata">
+                <div>
+                    <span>Severity</span>
+                    <strong>Info (Good to know)</strong>
+                </div>
+                <div>
+                    <span>Confidence</span>
+                    <strong>High</strong>
+                </div>
+                <div>
+                    <span>Affected</span>
+                    <strong>HTTP Headers</strong>
+                </div>
+                <div>
+                    <span>CWE / OWASP</span>
+                    <strong>CWE-200</strong>
+                </div>
+            </div>
+
+            <div class="finding-section">
+                <span>Observed Evidence</span>
+                <pre class="evidence-block">Server header discloses: nginx/1.24.0 (Ubuntu)</pre>
+            </div>
+
+            <div class="finding-section">
+                <span>Why It Matters</span>
+                <p>Attackers can see the exact web server brand and version, making it easy to search for known software exploits.</p>
+            </div>
+
+            <div class="finding-section">
+                <span>How To Fix</span>
+                <p style="color: #059669; font-weight: 600;">Turn off server signature tokens in your web server settings (e.g. server_tokens off in Nginx).</p>
+            </div>
+
+            <div class="finding-section">
+                <span>Nginx Remediation Snippet</span>
+                <pre class="remediation-pre">server_tokens off;</pre>
+            </div>
+        </article>
+        
+    
+
+    <h2>5. Passed Security Checks Catalog (12 Verified)</h2>
+    <div class="passed-grid">
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-005: MIME Sniffing Protection Missing</strong>
+                <div style="font-size: 11px; color: #64748b;">Browser Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-007: Technology Information Disclosed</strong>
+                <div style="font-size: 11px; color: #64748b;">Information Disclosure</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-009: Permissions Policy Missing</strong>
+                <div style="font-size: 11px; color: #64748b;">Browser Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-010: Unsafe Referrer Policy</strong>
+                <div style="font-size: 11px; color: #64748b;">Privacy and Browser Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-011: Potentially Weak CSP Directive</strong>
+                <div style="font-size: 11px; color: #64748b;">Browser Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-012: Wildcard CORS Policy Detected</strong>
+                <div style="font-size: 11px; color: #64748b;">Cross-Origin Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-013: Cross-Origin Opener Policy Missing</strong>
+                <div style="font-size: 11px; color: #64748b;">Cross-Origin Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-014: Cross-Origin Resource Policy Missing</strong>
+                <div style="font-size: 11px; color: #64748b;">Cross-Origin Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-015: Cross-Origin Embedder Policy Missing</strong>
+                <div style="font-size: 11px; color: #64748b;">Cross-Origin Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-016: Cookie Missing Secure Flag</strong>
+                <div style="font-size: 11px; color: #64748b;">Session Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-017: Cookie Missing HttpOnly Flag</strong>
+                <div style="font-size: 11px; color: #64748b;">Session Security</div>
+            </div>
+        </div>
+        
+        <div class="passed-item">
+            <span class="passed-icon">✓</span>
+            <div>
+                <strong>CR-018: Cookie SameSite Attribute Missing</strong>
+                <div style="font-size: 11px; color: #64748b;">Session Security</div>
+            </div>
+        </div>
+        
+    </div>
+
+    <h2>6. Standards Interpretation</h2>
+    <div class="scope-box">
+        Where applicable, CyberRecon findings may contain CWE and OWASP mappings to help classify the observed condition. These mappings provide context for the finding and should not be interpreted as proof that the target contains a fully exploitable vulnerability. Confidence represents CyberRecon's confidence in the observed condition based on the available passive evidence, not the probability of successful exploitation.
+    </div>
+
+    <h2>7. Assessment Scope</h2>
+    <div class="scope-box">
+        CyberRecon currently performs passive assessment using DNS resolution, controlled HTTP/HTTPS requests, response metadata collection, security-header inspection, cross-origin configuration observation, selected cookie attribute checks and passive security-rule analysis. The assessment does not perform brute-force attacks, credential testing, destructive payloads or exploitation. Assessments should only be performed against targets owned by the user or targets for which explicit authorization has been obtained.
+    </div>
+
+    <footer class="footer">
+        Generated by CyberRecon — Web-Based Vulnerability Assessment and Reconnaissance System<br>
+        Scan ID: CR-SPARK-HTTPS | Scanned: 2026-11-20 18:20:00
+    </footer>
+
+</div>
+
+<button class="print-button" onclick="window.print()">
+    Print / Save as PDF
+</button>
+
+</body>
+</html>
