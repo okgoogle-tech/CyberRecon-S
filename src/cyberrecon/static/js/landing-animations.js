@@ -92,6 +92,27 @@
             animateCounter(document.getElementById('mini-stat-targets'), 4, 700);
         }
 
+        var cachedShotTop = 0, cachedShotH = 0, cachedHowTop = 0, cachedHowH = 0, cachedCtaTop = 0;
+        function updateLayoutMetrics() {
+            var scrollY = window.scrollY || window.pageYOffset;
+            if (shotWrap) {
+                var r1 = shotWrap.getBoundingClientRect();
+                cachedShotTop = r1.top + scrollY;
+                cachedShotH = shotWrap.offsetHeight;
+            }
+            if (howSection) {
+                var r2 = howSection.getBoundingClientRect();
+                cachedHowTop = r2.top + scrollY;
+                cachedHowH = howSection.offsetHeight;
+            }
+            if (ctaCard) {
+                var r3 = ctaCard.getBoundingClientRect();
+                cachedCtaTop = r3.top + scrollY;
+            }
+        }
+        updateLayoutMetrics();
+        window.addEventListener('resize', updateLayoutMetrics, { passive: true });
+
         // 4. Scroll Engine (Throttled via requestAnimationFrame)
         function onScrollUpdate() {
             var scrollY = window.scrollY || window.pageYOffset;
@@ -106,10 +127,9 @@
 
             // B. Header Sticky State
             if (navbar) {
-                if (scrollY > 24) {
-                    navbar.classList.add('scrolled');
-                } else {
-                    navbar.classList.remove('scrolled');
+                var isScrolled = scrollY > 24;
+                if (isScrolled !== navbar.classList.contains('scrolled')) {
+                    navbar.classList.toggle('scrolled', isScrolled);
                 }
             }
 
@@ -132,8 +152,7 @@
                     shotWindow.style.setProperty('--p', '1');
                     playShotInnerAnimation();
                 } else {
-                    var shotTop = shotWrap.getBoundingClientRect().top + scrollY;
-                    var centerScrollY = shotTop - (vh - shotWrap.offsetHeight) / 2;
+                    var centerScrollY = cachedShotTop - (vh - cachedShotH) / 2;
                     var p = 0;
                     if (centerScrollY > 10) {
                         p = scrollY / centerScrollY;
@@ -151,8 +170,8 @@
 
             // E. "How it Works" Signal Line Scrub
             if (howSection && lineFill) {
-                var howRect = howSection.getBoundingClientRect();
-                var howProgress = (vh - howRect.top) / (vh + howRect.height * 0.4);
+                var howCurrentTop = cachedHowTop - scrollY;
+                var howProgress = (vh - howCurrentTop) / (vh + cachedHowH * 0.4);
                 howProgress = Math.max(0, Math.min(1, howProgress));
                 howSection.style.setProperty('--line-progress', howProgress.toFixed(4));
 
@@ -163,17 +182,22 @@
 
             // F. Final CTA Glow
             if (ctaCard) {
-                var ctaRect = ctaCard.getBoundingClientRect();
-                var ctaProgress = (vh - ctaRect.top) / vh;
+                var ctaCurrentTop = cachedCtaTop - scrollY;
+                var ctaProgress = (vh - ctaCurrentTop) / vh;
                 ctaProgress = Math.max(0, Math.min(1, ctaProgress));
                 ctaCard.style.setProperty('--cta-glow', ctaProgress.toFixed(2));
             }
-
-            ticking = false;
         }
 
+        var ticking = false;
         window.addEventListener('scroll', function () {
-            onScrollUpdate();
+            if (!ticking) {
+                window.requestAnimationFrame(function () {
+                    onScrollUpdate();
+                    ticking = false;
+                });
+                ticking = true;
+            }
         }, { passive: true });
 
         // Initial scroll calculation

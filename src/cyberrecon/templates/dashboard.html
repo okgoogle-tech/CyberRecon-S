@@ -35,7 +35,7 @@
                 <option value="all" {% if not target_filter or target_filter=='all' %}selected{% endif %}>All Monitored
                     Targets</option>
                 {% for t in analytics.available_targets %}
-                <option value="{{ t }}" {% if target_filter==t %}selected{% endif %}>{{ t }}</option>
+                <option value="{{ t }}" {% if target_filter==t %}selected{% endif %}>{{ t | host_only }}</option>
                 {% endfor %}
             </select>
             {% endif %}
@@ -103,7 +103,7 @@
         {% if target_filter and target_filter != 'all' %}
         <a href="{{ url_for('dashboard', range=active_range, target=None, severity=severity_filter if severity_filter != 'all' else None) }}"
             class="filter-chip" title="Clear target filter">
-            <span>Target: {{ target_filter }}</span>
+            <span>Target: {{ target_filter | host_only }}</span>
             <span class="filter-chip-remove" aria-hidden="true">&times;</span>
         </a>
         {% endif %}
@@ -284,8 +284,12 @@
                 <div class="fix-next-item">
                     <div class="fix-next-top">
                         <span class="fix-next-title" title="{{ act.title }}">{{ act.title }}</span>
+                        {% if act.current_score == act.projected_score or act.score_delta == 0 %}
+                        <span class="fix-next-gain text-muted" style="font-size: 11px; color: var(--text-dim);">No score change (limited by HTTP cap)</span>
+                        {% else %}
                         <span class="fix-next-gain">+{{ act.score_delta }} pts ({{ act.current_score }} &rarr; {{
                             act.projected_score }})</span>
+                        {% endif %}
                     </div>
                     <p class="fix-next-desc">{{ act.why_it_matters }}</p>
                     <div class="fix-next-meta">
@@ -311,7 +315,7 @@
             title="Severity breakdown across latest target assessments.">
             <div class="chart-panel-header">
                 <div>
-                    <h2 class="chart-panel-title">Active Threat Distribution</h2>
+                    <h2 class="chart-panel-title">Open findings by priority</h2>
                     <p class="chart-panel-sub"><span data-test="Threat Landscape">Active misconfigurations across latest
                             scans</span></p>
                 </div>
@@ -1740,11 +1744,31 @@
             e.stopPropagation();
             var isOpen = popCalc.classList.toggle('is-open');
             btnCalc.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (isOpen) {
+                popCalc.style.left = 'auto';
+                popCalc.style.right = '0';
+                var r = popCalc.getBoundingClientRect();
+                if (r.left < 16) {
+                    var offset = 16 - r.left;
+                    popCalc.style.right = (-offset) + 'px';
+                }
+                var r2 = popCalc.getBoundingClientRect();
+                if (r2.right > window.innerWidth - 16) {
+                    popCalc.style.right = '0px';
+                }
+            }
         });
         document.addEventListener('click', function (e) {
             if (!popCalc.contains(e.target) && e.target !== btnCalc) {
                 popCalc.classList.remove('is-open');
                 btnCalc.setAttribute('aria-expanded', 'false');
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && popCalc.classList.contains('is-open')) {
+                popCalc.classList.remove('is-open');
+                btnCalc.setAttribute('aria-expanded', 'false');
+                btnCalc.focus();
             }
         });
     }

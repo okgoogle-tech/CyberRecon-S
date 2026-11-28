@@ -590,8 +590,9 @@ def test_scan_started_at_equals_created_at_within_5s():
     from datetime import datetime, timezone
     import uuid
 
-    user_email = f"ts_test_{uuid.uuid4().hex[:6]}@example.com"
-    user_id = storage.create_user("Timestamp User", user_email, "Password123!")
+    user_uid = uuid.uuid4().hex[:6]
+    user_email = f"ts_test_{user_uid}@example.com"
+    user_id = storage.create_user(f"Timestamp User {user_uid}", user_email, "Password123!")
 
     scan_id = f"CR-TS-{uuid.uuid4().hex[:6].upper()}"
     storage.create_pending_scan(scan_id, "https://example.com", user_id)

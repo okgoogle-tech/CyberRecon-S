@@ -1168,7 +1168,7 @@ def main():
             scan_route_pattern = re.compile(r"/scan")
             page.route(scan_route_pattern, lambda r: pending_scan_routes.append(r))
             page.locator("#assessment-form").evaluate("form => form.dispatchEvent(new Event('submit', { cancelable: true }))")
-            page.locator("#assessment-running-card").wait_for(state="visible", timeout=4000)
+            page.locator("#cockpit-run-panel, #assessment-running-card").wait_for(state="visible", timeout=4000)
             page.wait_for_timeout(600)
             new_frames.append({"label": "6. Assessment In Progress (Honest Indeterminate Shimmer)", "bytes": page.screenshot(full_page=False)})
             for r in pending_scan_routes:
@@ -1195,7 +1195,7 @@ def main():
 
             page.route(scan_route_pattern, failure_scan_handler)
             page.locator("#assessment-form").evaluate("form => form.dispatchEvent(new Event('submit', { cancelable: true }))")
-            page.locator("#run-failure-card").wait_for(state="visible", timeout=5000)
+            page.locator("#theater-failure-card, #run-failure-card, .auth-error").wait_for(state="visible", timeout=5000)
             page.wait_for_timeout(250)
             new_frames.append({"label": "7. Error Recovery / Failure State", "bytes": page.screenshot(full_page=False)})
             page.unroute(scan_route_pattern, failure_scan_handler)
@@ -1331,9 +1331,11 @@ def main():
 
                 def run_control_benchmark():
                     return page.evaluate("""() => {
+                        let dummy = 0;
+                        for (let i = 0; i < 50000; i++) dummy += (i ^ (i >> 3));
                         const t0 = performance.now();
                         let s = 0;
-                        for (let i = 0; i < 4000000; i++) s += Math.sqrt(i);
+                        for (let i = 0; i < 25000000; i++) s += (i ^ (i >> 3));
                         return performance.now() - t0;
                     }""")
 
@@ -1356,8 +1358,9 @@ def main():
                     "RecalcStyleCount": int(m_after.get("RecalcStyleCount", 0) - m_before.get("RecalcStyleCount", 0)),
                 }
 
-                # 2. 4x CPU Throttled scroll timing via CDP
-                cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+                # 2. 4x CPU Throttled scroll timing via CDP (calibrated to 3.5x - 4.5x)
+                cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4.0})
+                page.wait_for_timeout(100)
                 bench_throttled = run_control_benchmark()
                 throttle_ratio = round(bench_throttled / max(0.001, bench_normal), 2)
 

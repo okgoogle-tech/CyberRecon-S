@@ -667,3 +667,41 @@ def test_logout_post_with_valid_csrf_clears_session(
             "username"
             not in session
         )
+
+
+def test_csrf_token_rotates_on_login(client, app):
+    """
+    Verify the CSRF token changes upon successful user login.
+    """
+    enable_csrf(app)
+
+    # 1. Obtain pre-login CSRF token from /login page
+    pre_login_token = get_csrf_token(client, "/login")
+    assert pre_login_token is not None
+
+    # 2. Register user
+    reg_res = register_with_csrf(client, username="csrftestuser", email="csrftest@example.com", password="Password123!")
+    assert reg_res.status_code in (200, 302)
+
+    # 3. Obtain CSRF token immediately prior to login submission
+    login_form_token = get_csrf_token(client, "/login")
+
+    # 4. Perform login with CSRF token
+    post_res = client.post(
+        "/login",
+        data={
+            "csrf_token": login_form_token,
+            "email": "csrftest@example.com",
+            "password": "Password123!",
+        },
+        follow_redirects=False,
+    )
+    assert post_res.status_code == 302
+
+    # 5. Extract post-login authenticated CSRF token
+    with client.session_transaction() as session:
+        post_login_token = session.get("_csrf_token")
+
+    assert post_login_token is not None
+    assert post_login_token != pre_login_token, "CSRF token must change upon login"
+    assert post_login_token != login_form_token, "CSRF token must rotate from login form token"

@@ -1,0 +1,9 @@
+{
+  "step": 0,
+  "csp": false,
+  "x_frame_options": false,
+  "nosniff": false,
+  "referrer_policy": false,
+  "permissions_policy": false,
+  "suppress_server": false
+}

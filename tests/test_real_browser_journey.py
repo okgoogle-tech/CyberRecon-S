@@ -12,11 +12,16 @@ import pytest
 pytestmark = pytest.mark.e2e
 
 
-def test_complete_real_browser_user_journey(e2e_live_server, e2e_browser):
+def test_complete_real_browser_user_journey(e2e_live_server, e2e_browser, monkeypatch):
     """
     Executes a complete authenticated user journey in a real Chromium browser at 1440px.
+    Uses local fixture server in lab mode (completely offline, no external internet needed).
     Must complete well under the 90-second threshold.
     """
+    monkeypatch.setenv("CYBERRECON_LAB_MODE", "1")
+    monkeypatch.setenv("CYBERRECON_ENV", "development")
+    monkeypatch.setenv("CYBERRECON_BIND_HOST", "127.0.0.1")
+
     context = e2e_browser.new_context(
         viewport={"width": 1440, "height": 900},
         accept_downloads=True,
@@ -57,12 +62,12 @@ def test_complete_real_browser_user_journey(e2e_live_server, e2e_browser):
         page.wait_for_url("**/dashboard", timeout=8000)
         assert page.locator("#main-content").is_visible()
 
-        # 3. /new prefilled with target
-        target_url = "https://example.com"
+        # 3. /new prefilled with local fixture target
+        target_url = f"{e2e_live_server}/"
         page.goto(f"{e2e_live_server}/new?target={target_url}", wait_until="domcontentloaded")
         page.wait_for_selector("#target")
         prefilled_val = page.input_value("#target")
-        assert "example.com" in prefilled_val
+        assert "127.0.0.1" in prefilled_val or "localhost" in prefilled_val
 
         # 4. Consent and Launch Assessment
         # Ensure checkbox is checked
@@ -112,7 +117,7 @@ def test_complete_real_browser_user_journey(e2e_live_server, e2e_browser):
         page.goto(f"{e2e_live_server}/history", wait_until="domcontentloaded")
         page.wait_for_selector(".history-table-row, table", timeout=8000)
         history_text = page.content()
-        assert "example.com" in history_text
+        assert "127.0.0.1" in history_text or "localhost" in history_text or "example.com" in history_text
 
         # Verify row PDF download icon exists
         assert page.locator('a[href*="/export.pdf"]').count() >= 1

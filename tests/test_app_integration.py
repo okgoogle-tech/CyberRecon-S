@@ -754,3 +754,28 @@ def test_login_next_redirect(
     ].endswith(
         "/history"
     )
+
+
+def test_every_logged_in_page_renders_with_command_palette_partial(
+    authenticated_client,
+):
+    """
+    Every authenticated page inherits base.html and must cleanly
+    render the command palette trigger button and palette modal partial.
+    """
+    routes = [
+        "/dashboard",
+        "/new",
+        "/targets",
+        "/history",
+        "/compare",
+        "/settings",
+    ]
+
+    for route in routes:
+        response = authenticated_client.get(route)
+        assert response.status_code == 200, f"Route {route} failed with status {response.status_code}"
+        html = response.get_data(as_text=True)
+        assert 'id="cmd-palette-modal"' in html, f"Route {route} missing #cmd-palette-modal"
+        assert 'id="cmd-palette-btn"' in html, f"Route {route} missing #cmd-palette-btn"
+        assert 'class="cmd-palette-dialog"' in html, f"Route {route} missing .cmd-palette-dialog"

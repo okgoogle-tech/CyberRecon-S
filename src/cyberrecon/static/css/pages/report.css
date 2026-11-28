@@ -500,7 +500,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: bold;
 }
 
@@ -516,7 +516,7 @@
 }
 
 .stage-time {
-    font-size: 11px;
+    font-size: 12px;
     font-family: var(--font-mono);
     color: var(--color-mint);
 }
@@ -710,7 +710,7 @@
 
 .tile-cid {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-dim);
 }
 
@@ -748,7 +748,7 @@
 }
 
 .fact-label {
-    font-size: 11px;
+    font-size: 12px;
     font-family: var(--font-mono);
     color: var(--text-dim);
     text-transform: uppercase;
@@ -822,4 +822,427 @@
     color: #f59e0b !important;
     border-color: rgba(245, 158, 11, 0.3) !important;
     background: rgba(245, 158, 11, 0.08) !important;
+}
+
+/* =========================================================
+   FIX-IT KIT (CONFIG GENERATOR MODAL & WIDGETS)
+   ========================================================= */
+
+.fixit-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(8, 12, 18, 0.82);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 1050;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.fixit-modal-backdrop.open {
+    display: flex;
+    opacity: 1;
+}
+
+.fixit-modal-dialog {
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+    width: 100%;
+    max-width: 960px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    animation: fixitModalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fixitModalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.fixit-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-4) var(--space-6);
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--surface-raised);
+}
+
+.fixit-modal-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fixit-modal-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: rgba(0, 245, 160, 0.12);
+    border: 1px solid rgba(0, 245, 160, 0.3);
+    color: var(--color-mint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fixit-modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    font-family: var(--font-mono);
+}
+
+.fixit-modal-subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 2px 0 0 0;
+}
+
+.fixit-modal-close-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.fixit-modal-close-btn:hover {
+    background: var(--surface-card-hover);
+    color: var(--text-primary);
+    border-color: var(--border-hairline);
+}
+
+.fixit-modal-body {
+    padding: var(--space-6);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+/* Stack Tabs Bar */
+.fixit-tabs-bar {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border-hairline);
+    padding-bottom: 8px;
+    overflow-x: auto;
+}
+
+.fixit-tab-btn {
+    padding: 7px 14px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+}
+
+.fixit-tab-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
+    background: var(--surface-card-hover);
+}
+
+.fixit-tab-btn.active {
+    background: rgba(0, 245, 160, 0.12);
+    border-color: var(--color-mint);
+    color: var(--color-mint);
+    font-weight: 700;
+}
+
+/* Toggles Grid */
+.fixit-toggles-card {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: var(--space-4) var(--space-5);
+}
+
+.fixit-toggles-title {
+    font-size: 12px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin: 0 0 10px 0;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.fixit-toggles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px 20px;
+}
+
+.fixit-toggle-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.fixit-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-primary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.fixit-toggle-label input[type="checkbox"] {
+    accent-color: var(--color-mint);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+
+.fixit-toggle-caution {
+    font-size: 11px;
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.08);
+    border-left: 2px solid #f59e0b;
+    padding: 3px 8px;
+    border-radius: 2px;
+    margin-top: 3px;
+    line-height: 1.4;
+}
+
+/* Code Display Box */
+.fixit-code-container {
+    background: #090d13;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.fixit-code-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    background: #111722;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.fixit-code-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fixit-filename-badge {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-mint);
+    font-weight: 700;
+    background: rgba(0, 245, 160, 0.1);
+    border: 1px solid rgba(0, 245, 160, 0.25);
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+}
+
+.fixit-docs-link {
+    font-size: 11px;
+    color: #38bdf8;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.fixit-docs-link:hover {
+    text-decoration: underline;
+}
+
+.fixit-code-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fixit-btn-copy,
+.fixit-btn-download {
+    padding: 5px 12px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+}
+
+.fixit-btn-copy {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-primary);
+}
+
+.fixit-btn-copy:hover {
+    background: var(--surface-card-hover);
+    border-color: var(--border-subtle);
+}
+
+.fixit-btn-download {
+    background: rgba(0, 245, 160, 0.15);
+    border: 1px solid var(--color-mint);
+    color: var(--color-mint);
+    font-weight: 700;
+}
+
+.fixit-btn-download:hover {
+    background: rgba(0, 245, 160, 0.25);
+}
+
+.fixit-code-pre {
+    margin: 0;
+    padding: 16px;
+    max-height: 380px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: #e6edf3;
+    white-space: pre;
+    tab-size: 2;
+}
+
+/* Verify Box */
+.fixit-verify-container {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: var(--space-4) var(--space-5);
+}
+
+.fixit-verify-title {
+    font-size: 12px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin: 0 0 6px 0;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fixit-verify-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 0 12px 0;
+}
+
+.fixit-verify-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fixit-verify-item {
+    background: #090d13;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fixit-verify-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.fixit-verify-item-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fixit-verify-cmd-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fixit-verify-cmd {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #38bdf8;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 6px 10px;
+    border-radius: 4px;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.fixit-verify-copy-btn {
+    background: transparent;
+    border: 1px solid var(--border-hairline);
+    color: var(--text-dim);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+}
+
+.fixit-verify-copy-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--color-mint);
 }

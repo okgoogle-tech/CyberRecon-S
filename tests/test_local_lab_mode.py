@@ -447,3 +447,31 @@ def test_csrf_and_tenant_isolation_unchanged_for_lab(app, authenticated_client):
     res = authenticated_client.post("/scan", data={"target": "http://127.0.0.1:8080"})
     assert res.status_code in (400, 403)
 
+
+def test_client_evaluatetarget_mirrors_server_allowlist_for_private_ips(app, authenticated_client, monkeypatch):
+    """Client evaluateTarget template mirrors server allowlist rules for private IPs in lab mode."""
+    # Scenario A: Lab mode on, but 192.168.1.50 is NOT in allowlist
+    monkeypatch.setenv("CYBERRECON_LAB_MODE", "1")
+    monkeypatch.setenv("CYBERRECON_ENV", "development")
+    monkeypatch.setenv("CYBERRECON_BIND_HOST", "127.0.0.1")
+    monkeypatch.setenv("CYBERRECON_LAB_ALLOWLIST", "10.0.0.5")
+
+    res = authenticated_client.get("/new")
+    assert res.status_code == 200
+    html = res.get_data(as_text=True)
+
+    assert "isLabModeActive = true" in html
+    assert '"10.0.0.5"' in html
+    assert "isPrivateHostAllowlisted" in html
+    assert "isPrivateHostAllowlisted(hostname)" in html
+
+    # Scenario B: Verify non-allowlisted private IP is rejected by backend validate_network_destination
+    with pytest.raises(UnsafeTargetError) as exc:
+        validate_network_destination("http://192.168.1.50:8080")
+    assert "private" in str(exc.value).lower() or "not allowlisted" in str(exc.value).lower()
+
+    # Scenario C: Verify allowlisted host passes backend validate_network_destination
+    addrs = validate_network_destination("http://10.0.0.5:8080")
+    assert "10.0.0.5" in addrs
+
+

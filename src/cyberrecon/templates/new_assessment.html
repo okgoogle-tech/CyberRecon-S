@@ -244,6 +244,159 @@
                     <input type="hidden" name="user_agent" id="hidden-user-agent-input"
                         value="CyberRecon/1.0 (+https://cyberrecon.local)">
 
+                    {% if lab_mode %}
+                    <!-- =====================================================
+                         LOCAL PRACTICE LAB & HARDENING CHALLENGE PANEL
+                         ===================================================== -->
+                    <div class="cockpit-card practice-lab-card" id="practice-lab-card" style="margin-bottom: 24px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(14, 165, 233, 0.04);">
+                        <div class="cockpit-card-header" style="border-bottom: 1px solid rgba(56, 189, 248, 0.15);">
+                            <div class="card-step-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">LAB</div>
+                            <div class="card-header-content">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                    <h2 class="cockpit-card-title" style="color: #38bdf8; margin: 0;">Local Practice Lab &amp; Hardening Challenge</h2>
+                                    <span class="system-status-pill lab-mode-pill" style="border-color: rgba(56, 189, 248, 0.4); background: rgba(14, 165, 233, 0.15); color: #38bdf8;">
+                                        <span class="status-dot-pulse" style="background: #38bdf8;" aria-hidden="true"></span>
+                                        <span>127.0.0.1 Loopback Only</span>
+                                    </span>
+                                </div>
+                                <p class="cockpit-card-desc" style="color: var(--text-secondary); margin-top: 4px;">
+                                    A safe, non-vulnerable local practice target to apply security header fixes step-by-step and watch your grade move from D to A.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="cockpit-card-body">
+                            <!-- Section A: Start the Practice Target Instructions -->
+                            <div class="lab-instructions-block" style="background: var(--surface-card, #131d2e); border: 1px solid var(--border-hairline, rgba(255,255,255,0.08)); border-radius: var(--radius-md, 8px); padding: 16px; margin-bottom: 20px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                                    <strong style="font-size: 13.5px; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                                        Start the Practice Target (PowerShell)
+                                    </strong>
+                                    <button type="button" class="btn-subtle" id="btn-fill-practice-lab" onclick="fillPracticeLabTarget('http://127.0.0.1:8765')" style="font-size: 12px; padding: 4px 10px; color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);">
+                                        Fill Target: http://127.0.0.1:8765
+                                    </button>
+                                </div>
+                                <p style="font-size: 12.5px; color: var(--text-muted); margin: 0 0 10px 0;">
+                                    Run this command in a separate PowerShell terminal to start the safe local practice target on default port 8765. CyberRecon does not spawn server processes from the web UI:
+                                </p>
+                                <div class="powershell-cmd-box" style="position: relative; background: #0a0f18; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px 14px; font-family: var(--font-mono); font-size: 12.5px; color: #a5f3fc; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                    <code>python scripts/practice_target.py --port 8765</code>
+                                    <button type="button" class="btn-subtle" onclick="copyLabCommand(this, 'python scripts/practice_target.py --port 8765')" style="font-size: 11px; padding: 3px 8px;">Copy</button>
+                                </div>
+
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap; gap: 8px;">
+                                    <div style="font-size: 12px; color: var(--text-muted);">
+                                        Reset control file to step 0 anytime:
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <code style="font-size: 11.5px; color: #a5f3fc;">python scripts/practice_target.py --reset</code>
+                                        <button type="button" class="btn-subtle" onclick="copyLabCommand(this, 'python scripts/practice_target.py --reset')" style="font-size: 10px; padding: 2px 6px;">Copy</button>
+                                    </div>
+                                </div>
+
+                                <details style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+                                    <summary style="cursor: pointer; color: #38bdf8;">Practice control file format (practice_control.json)</summary>
+                                    <pre style="background: #080d15; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 8px 10px; margin-top: 6px; font-size: 11px; color: #e2e8f0; overflow-x: auto;">{
+  "step": 0,
+  "csp": false,
+  "x_frame_options": false,
+  "nosniff": false,
+  "referrer_policy": false,
+  "permissions_policy": false,
+  "suppress_server": false
+}</pre>
+                                    <p style="margin: 4px 0 0 0;">PowerShell edit example: <code>Set-Content -Path practice_control.json -Value '{"step": 1}'</code></p>
+                                </details>
+                            </div>
+
+                            <!-- Section B: Guided Mode Challenge -->
+                            {% if lab_challenge %}
+                            <div class="lab-challenge-container" style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 18px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+                                    <div>
+                                        <h3 style="font-size: 15px; margin: 0 0 4px 0; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                                            <span>Hardening challenge: reach grade A</span>
+                                            {% if lab_challenge.grade_a_reached %}
+                                            <span class="badge" id="lab-challenge-grade-badge" style="background: rgba(0, 245, 160, 0.15); color: var(--color-mint); border: 1px solid rgba(0, 245, 160, 0.3);">GRADE A ACHIEVED ({{ lab_challenge.score }}/100)</span>
+                                            {% elif lab_challenge.grade %}
+                                            <span class="badge" id="lab-challenge-grade-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">CURRENT: GRADE {{ lab_challenge.grade }} ({{ lab_challenge.score }}/100)</span>
+                                            {% else %}
+                                            <span class="badge" id="lab-challenge-grade-badge" style="background: rgba(255, 255, 255, 0.08); color: var(--text-muted);">NOT SCANNED YET</span>
+                                            {% endif %}
+                                        </h3>
+                                        <p style="font-size: 13px; color: var(--text-muted); margin: 0;" id="lab-challenge-step-summary">
+                                            {% if lab_challenge.completion_message %}
+                                            {{ lab_challenge.completion_message }}
+                                            {% elif lab_challenge.is_completed %}
+                                            All 5 defensive security headers have been successfully verified! Your practice target achieved 100/100 Grade A.
+                                            {% else %}
+                                            Current Step: <strong>Step {{ lab_challenge.current_step }} of 5</strong> &mdash; Apply the fix below in <code>practice_control.json</code>, then click Re-scan.
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <button type="button" class="btn-primary" id="btn-rescan-lab" onclick="reScanPracticeLab('{{ lab_challenge.target_url }}')" style="padding: 7px 16px; font-size: 13px; display: flex; align-items: center; gap: 6px; background: #0284c7; border-color: #0284c7;">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                                            <span>Re-scan Target</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Steps Progress List -->
+                                <div class="lab-challenge-steps-grid" style="display: grid; gap: 10px;">
+                                    {% for st in lab_challenge.steps %}
+                                    <div class="lab-step-row {% if st.status == 'resolved' %}step-resolved{% elif st.status == 'active' %}step-active{% else %}step-pending{% endif %}"
+                                         id="lab-step-row-{{ st.step }}"
+                                         style="background: {% if st.status == 'resolved' %}rgba(0, 245, 160, 0.04){% elif st.status == 'active' %}rgba(56, 189, 248, 0.08){% else %}rgba(255, 255, 255, 0.02){% endif %};
+                                                border: 1px solid {% if st.status == 'resolved' %}rgba(0, 245, 160, 0.3){% elif st.status == 'active' %}rgba(56, 189, 248, 0.4){% else %}rgba(255, 255, 255, 0.06){% endif %};
+                                                border-radius: 6px; padding: 12px 14px;">
+                                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                                            <div style="display: flex; align-items: flex-start; gap: 10px;">
+                                                <span class="step-num-badge"
+                                                      style="width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-family: var(--font-mono);
+                                                             background: {% if st.status == 'resolved' %}var(--color-mint){% elif st.status == 'active' %}#38bdf8{% else %}rgba(255,255,255,0.1){% endif %};
+                                                             color: {% if st.status == 'resolved' or st.status == 'active' %}#000{% else %}var(--text-muted){% endif %}; flex-shrink: 0; margin-top: 2px;">
+                                                    {% if st.status == 'resolved' %}✓{% else %}{{ st.step }}{% endif %}
+                                                </span>
+                                                <div>
+                                                    <strong style="font-size: 13.5px; color: {% if st.status == 'resolved' %}var(--color-mint){% elif st.status == 'active' %}#38bdf8{% else %}var(--text-muted){% endif %};">
+                                                        Step {{ st.step }}: {{ st.title }}
+                                                    </strong>
+                                                    <span class="badge" style="font-size: 10px; margin-left: 6px; background: rgba(255,255,255,0.06); color: var(--text-muted);">{{ st.check_id }}</span>
+                                                    <p style="font-size: 12px; color: var(--text-muted); margin: 3px 0 0 0;">{{ st.description }}</p>
+                                                    {% if st.status == 'active' %}
+                                                    <div class="active-fix-box" style="margin-top: 8px; font-size: 12px; background: rgba(0,0,0,0.3); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 4px; padding: 8px 10px;">
+                                                        <div style="color: var(--text-primary); font-weight: 600; margin-bottom: 4px;">Fix to apply:</div>
+                                                        <code style="color: #38bdf8;">{{ st.header }}</code>
+                                                        <div style="margin-top: 6px; color: var(--text-muted);">PowerShell control update:</div>
+                                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 3px; gap: 8px;">
+                                                            <code style="font-size: 11.5px; color: #a5f3fc; word-break: break-all;">{{ st.powershell_command }}</code>
+                                                            <button type="button" class="btn-subtle" onclick="copyLabCommand(this, '{{ st.powershell_command|escape }}')" style="font-size: 10px; padding: 2px 6px; flex-shrink: 0;">Copy</button>
+                                                        </div>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <div style="text-align: right; font-size: 11.5px; font-family: var(--font-mono); color: {% if st.status == 'resolved' %}var(--color-mint){% elif st.status == 'active' %}#38bdf8{% else %}var(--text-dim){% endif %}; flex-shrink: 0;">
+                                                {% if st.status == 'resolved' %}
+                                                <span>[RESOLVED]</span>
+                                                {% elif st.status == 'active' %}
+                                                <span>{{ st.projected_gain }}</span>
+                                                {% else %}
+                                                <span>Pending</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
                     <!-- CARD 1: TARGET CONFIGURATION -->
                     <div class="cockpit-card" id="card-target" style="margin-bottom: 20px;">
                         <div class="cockpit-card-header">
@@ -884,6 +1037,28 @@
         var timerInterval = null;
         var timerStartTime = null;
         var isLabModeActive = {{ 'true' if lab_mode else 'false' }};
+        var labAllowlist = {{ lab_allowlist | tojson if lab_allowlist else '[]' }};
+
+        function isPrivateHostAllowlisted(host) {
+            if (!isLabModeActive || !labAllowlist || !labAllowlist.length) return false;
+            for (var i = 0; i < labAllowlist.length; i++) {
+                var al = labAllowlist[i].toLowerCase().trim();
+                if (al === host.toLowerCase()) return true;
+                if (al.indexOf('/') !== -1) {
+                    var parts = al.split('/');
+                    var netIp = parts[0];
+                    var maskBits = parseInt(parts[1], 10);
+                    var ipToNum = function(ip) {
+                        return ip.split('.').reduce(function(acc, oct) { return (acc << 8) + parseInt(oct, 10); }, 0) >>> 0;
+                    };
+                    if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(netIp)) {
+                        var mask = maskBits === 0 ? 0 : (~0 << (32 - maskBits)) >>> 0;
+                        if ((ipToNum(host) & mask) === (ipToNum(netIp) & mask)) return true;
+                    }
+                }
+            }
+            return false;
+        }
 
         // -------------------------------------------------------------
         // URL Parameter Prefill (?target= and ?profile=)
@@ -936,24 +1111,24 @@
                     isBlocked = true;
                     blockedReason = 'SSRF Safeguard: Cloud instance metadata service (169.254.169.254) is blocked.';
                 } else if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
-                    if (!isLabModeActive) {
+                    if (!isLabModeActive || !isPrivateHostAllowlisted(hostname)) {
                         isBlocked = true;
-                        blockedReason = 'SSRF Safeguard: RFC 1918 Class A private subnet (10.0.0.0/8) is blocked.';
+                        blockedReason = isLabModeActive ? 'SSRF Safeguard: Private IP target (10.0.0.0/8) is not in Local Lab allowlist.' : 'SSRF Safeguard: RFC 1918 Class A private subnet (10.0.0.0/8) is blocked.';
                     }
                 } else if (/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
-                    if (!isLabModeActive) {
+                    if (!isLabModeActive || !isPrivateHostAllowlisted(hostname)) {
                         isBlocked = true;
-                        blockedReason = 'SSRF Safeguard: RFC 1918 Class B private subnet (172.16.0.0/12) is blocked.';
+                        blockedReason = isLabModeActive ? 'SSRF Safeguard: Private IP target (172.16.0.0/12) is not in Local Lab allowlist.' : 'SSRF Safeguard: RFC 1918 Class B private subnet (172.16.0.0/12) is blocked.';
                     }
                 } else if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
-                    if (!isLabModeActive) {
+                    if (!isLabModeActive || !isPrivateHostAllowlisted(hostname)) {
                         isBlocked = true;
-                        blockedReason = 'SSRF Safeguard: RFC 1918 Class C private subnet (192.168.0.0/16) is blocked.';
+                        blockedReason = isLabModeActive ? 'SSRF Safeguard: Private IP target (192.168.0.0/16) is not in Local Lab allowlist.' : 'SSRF Safeguard: RFC 1918 Class C private subnet (192.168.0.0/16) is blocked.';
                     }
                 } else if (hostname.endsWith('.internal') || hostname.endsWith('.local') || hostname.endsWith('.corp')) {
-                    if (!isLabModeActive) {
+                    if (!isLabModeActive || !isPrivateHostAllowlisted(hostname)) {
                         isBlocked = true;
-                        blockedReason = 'SSRF Safeguard: Non-public top level domain is blocked.';
+                        blockedReason = isLabModeActive ? 'SSRF Safeguard: Internal domain is not in Local Lab allowlist.' : 'SSRF Safeguard: Non-public top level domain is blocked.';
                     }
                 }
 
@@ -971,6 +1146,7 @@
                 return { state: 'invalid', normalized: cleaned, message: 'Invalid URL or hostname format.' };
             }
         }
+        window.evaluateTarget = evaluateTarget;
 
         function updateTargetState() {
             var raw = targetInput.value;
@@ -1504,7 +1680,7 @@
 
         function setStageActive(num) {
             var card = document.getElementById('stage-card-' + num);
-            if (card && !card.classList.contains('completed')) {
+            if (card && !card.classList.contains('completed') && !card.classList.contains('na')) {
                 card.className = 'stage-card active';
                 var badge = document.getElementById('stage-badge-' + num);
                 if (badge) badge.textContent = num;
@@ -1513,23 +1689,19 @@
 
         function setStageCompleted(num) {
             var card = document.getElementById('stage-card-' + num);
-            if (card) {
+            if (card && !card.classList.contains('na')) {
                 card.className = 'stage-card completed';
                 var badge = document.getElementById('stage-badge-' + num);
                 if (badge) badge.textContent = '✓';
             }
         }
 
-        function setStageNA(num, subText) {
+        function setStageNA(num) {
             var card = document.getElementById('stage-card-' + num);
             if (card) {
                 card.className = 'stage-card na';
                 var badge = document.getElementById('stage-badge-' + num);
                 if (badge) badge.textContent = '—';
-                if (subText) {
-                    var sub = document.getElementById('stage-sub-' + num);
-                    if (sub) sub.textContent = subText;
-                }
             }
         }
 
@@ -1585,6 +1757,11 @@
                     var sub = document.getElementById('stage-sub-' + i);
                     if (sub) sub.textContent = stageDefaults[i - 1][1];
                 }
+            }
+
+            // Plain HTTP targets mark Card 2 (TLS Handshake) N/A immediately
+            if (evalRes.normalized.startsWith('http://')) {
+                setStageNA(2, 'Plain HTTP (No TLS Handshake)');
             }
 
             // Update page header status
@@ -1730,7 +1907,7 @@
                     setStageActive(3);
                 } else if (ev.stage === 'isolation') {
                     setStageCompleted(3);
-                    setStageActive(4);
+                    // Card 4 activates strictly upon CR-012 evaluation
                 } else if (ev.stage === 'score') {
                     setStageCompleted(4);
                     setStageActive(5);
@@ -1770,6 +1947,7 @@
                     setStageActive(3);
                 } else if (ev.check_id >= 'CR-012') {
                     setStageCompleted(3);
+                    appendTerminalLine(tsStr, ev.message);
                     setStageActive(4);
                 }
 
@@ -1777,7 +1955,9 @@
                     findingsCount++;
                 }
 
-                appendTerminalLine(tsStr, ev.message);
+                if (!ev.check_id || ev.check_id < 'CR-012') {
+                    appendTerminalLine(tsStr, ev.message);
+                }
             }
             else if (ev.type === 'info') {
                 appendTerminalLine(tsStr, ev.message);
@@ -2009,6 +2189,50 @@
                 triggerLaunch();
             });
         }
+
+        // Practice Lab Helper Functions
+        window.fillPracticeLabTarget = function(url) {
+            if (targetInput) {
+                targetInput.value = url;
+                targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+                targetInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            if (consentCb) {
+                // Focus the checkbox without ticking it per user confirmation requirement
+                consentCb.focus();
+            }
+        };
+
+        window.reScanPracticeLab = function(url) {
+            if (targetInput) {
+                targetInput.value = url || 'http://127.0.0.1:8765';
+                targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (consentCb && !consentCb.checked) {
+                consentCb.checked = true;
+                consentCb.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            setTimeout(function() {
+                var btnLaunch = document.getElementById('start-assessment-btn') || document.getElementById('btn-launch-assessment');
+                if (btnLaunch && !btnLaunch.disabled) {
+                    btnLaunch.click();
+                } else {
+                    triggerLaunch();
+                }
+            }, 50);
+        };
+
+        window.copyLabCommand = function(btn, cmd) {
+            navigator.clipboard.writeText(cmd).then(function() {
+                var orig = btn.innerText;
+                btn.innerText = 'Copied!';
+                btn.style.color = 'var(--color-mint)';
+                setTimeout(function() {
+                    btn.innerText = orig;
+                    btn.style.color = '';
+                }, 1800);
+            });
+        };
 
         // Initialize state
         updateTargetState();

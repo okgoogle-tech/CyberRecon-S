@@ -325,3 +325,30 @@ def test_terminal_stream_at_least_20_lines_no_client_injection(e2e_live_server, 
     assert any("CR-" in line or "Scanner engine" in line for line in raw_texts), "Terminal must reference real scan ID or engine initialization!"
 
     context.close()
+
+
+def test_evaluate_target_blocks_non_allowlisted_private_ip_in_lab_mode(e2e_live_server, e2e_browser, monkeypatch):
+    """Verify evaluateTarget on /new blocks non-allowlisted private IP in lab mode."""
+    monkeypatch.setenv("CYBERRECON_LAB_MODE", "1")
+    monkeypatch.setenv("CYBERRECON_ENV", "development")
+    monkeypatch.setenv("CYBERRECON_BIND_HOST", "127.0.0.1")
+
+    context = e2e_browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    _login_and_visit_new(page, e2e_live_server, f"{e2e_live_server}/", launch=False)
+
+    eval_blocked = page.evaluate("() => window.evaluateTarget('http://192.168.1.99')")
+    assert eval_blocked["state"] == "blocked"
+    assert "not in local lab allowlist" in eval_blocked["message"].lower()
+
+    eval_loopback = page.evaluate("() => window.evaluateTarget('http://127.0.0.1:8080')")
+    assert eval_loopback["state"] == "valid"
+
+    # UI interaction verification
+    target_input = page.locator("#target")
+    target_input.fill("http://192.168.1.99")
+    page.wait_for_timeout(200)
+    badge = page.locator("#target-validation-status")
+    assert "blocked" in badge.inner_text().lower()
+
+    context.close()

@@ -98,6 +98,16 @@
 
         <!-- Action Bar with Download Split Button -->
         <div class="report-actions-bar">
+            <!-- Fix-it Kit (Config Generator) Trigger Button -->
+            <button type="button" id="btn-get-my-fixes" class="btn-primary btn-fixit-trigger"
+                style="padding: 8px 16px; font-size: 13px; display: inline-flex; align-items: center; gap: 7px; background: linear-gradient(135deg, rgba(0, 245, 160, 0.22), rgba(0, 217, 245, 0.18)); border: 1px solid var(--color-mint); color: var(--color-mint); font-weight: 700; cursor: pointer;"
+                title="Get my fixes — generate hardened headers file for your server stack">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+                <span>Get my fixes</span>
+            </button>
+
             <a href="{{ url_for('new_assessment', target=scan.target) }}" class="btn-primary"
                 style="padding: 8px 16px; font-size: 13px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -397,7 +407,7 @@
                     <div class="finding-card-right"
                         style="display: flex; align-items: center; gap: 10px; margin-left: 12px;">
                         <span class="badge"
-                            style="background: var(--surface-card); border: 1px solid var(--border-hairline); color: var(--text-muted); font-size: 11px; font-family: var(--font-mono);">{{
+                            style="background: var(--surface-card); border: 1px solid var(--border-hairline); color: var(--text-muted); font-size: 12px; font-family: var(--font-mono);">{{
                             f.category }}</span>
                         <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2"
@@ -524,7 +534,7 @@
                 <div class="tile-meta">
                     <span class="tile-cid">{{ chk.id }} (Not evaluated) &bull; {{ chk.category }}</span>
                     <strong class="tile-name">{{ chk.name }}</strong>
-                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px;">{{ chk.reason }}</span>
+                    <span style="font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px;">{{ chk.reason }}</span>
                 </div>
             </div>
             {% endfor %}
@@ -642,6 +652,183 @@
 
 </div>
 
+<!-- Fix-it Kit Modal Dialog -->
+<div class="fixit-modal-backdrop" id="fixit-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="fixit-modal-title">
+    <div class="fixit-modal-dialog">
+        <!-- Header -->
+        <div class="fixit-modal-header">
+            <div class="fixit-modal-header-left">
+                <div class="fixit-modal-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="fixit-modal-title" id="fixit-modal-title">Fix-it Kit: Hardened Config Generator</h2>
+                    <p class="fixit-modal-subtitle">One copy-pasteable configuration file tailored for <strong>{{ scan.target }}</strong></p>
+                </div>
+            </div>
+            <button type="button" class="fixit-modal-close-btn" id="fixit-btn-close" aria-label="Close Fix-it Kit">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="fixit-modal-body">
+            <!-- Stack Selection Tabs -->
+            <div>
+                <div style="font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; font-family: var(--font-mono); margin-bottom: 6px;">
+                    Select Your Deployment Stack
+                </div>
+                <div class="fixit-tabs-bar" role="tablist" aria-label="Server Stack Selection">
+                    <button type="button" class="fixit-tab-btn active" data-stack="nginx" role="tab" aria-selected="true">Nginx</button>
+                    <button type="button" class="fixit-tab-btn" data-stack="apache" role="tab" aria-selected="false">Apache</button>
+                    <button type="button" class="fixit-tab-btn" data-stack="express" role="tab" aria-selected="false">Express (helmet)</button>
+                    <button type="button" class="fixit-tab-btn" data-stack="nextjs" role="tab" aria-selected="false">Next.js</button>
+                    <button type="button" class="fixit-tab-btn" data-stack="vercel" role="tab" aria-selected="false">Vercel</button>
+                    <button type="button" class="fixit-tab-btn" data-stack="netlify" role="tab" aria-selected="false">Netlify</button>
+                    <button type="button" class="fixit-tab-btn" data-stack="cloudflare" role="tab" aria-selected="false">Cloudflare Pages</button>
+                </div>
+            </div>
+
+            <!-- Configuration Toggles -->
+            <div class="fixit-toggles-card">
+                <div class="fixit-toggles-title">
+                    <span>Remediation Options & Breaking Header Guardrails</span>
+                    <span style="font-size: 11px; font-weight: 400; color: var(--text-dim); text-transform: none;">Registry-derived defaults</span>
+                </div>
+                <div class="fixit-toggles-grid">
+                    <div class="fixit-toggle-row">
+                        <label class="fixit-toggle-label">
+                            <input type="checkbox" id="fixit-toggle-include-all">
+                            <span>Include all recommended headers (toggle from finding-only)</span>
+                        </label>
+                    </div>
+
+                    <div class="fixit-toggle-row">
+                        <label class="fixit-toggle-label">
+                            <input type="checkbox" id="fixit-toggle-enforce-csp">
+                            <span>Enforce CSP directly (Default: Report-Only mode)</span>
+                        </label>
+                    </div>
+
+                    <div class="fixit-toggle-row">
+                        <label class="fixit-toggle-label">
+                            <input type="checkbox" id="fixit-toggle-preload">
+                            <span>Enable HSTS preload directive</span>
+                        </label>
+                        <div class="fixit-toggle-caution">
+                            Caution: Verify all subdomains support HTTPS before deploying. Cannot be undone quickly once registered.
+                        </div>
+                    </div>
+
+                    <div class="fixit-toggle-row">
+                        <label class="fixit-toggle-label">
+                            <input type="checkbox" id="fixit-toggle-coop">
+                            <span>Cross-Origin Opener Policy (COOP)</span>
+                        </label>
+                        <div class="fixit-toggle-caution">
+                            Caution: Test before enabling; can break third-party auth popups or OAuth flows.
+                        </div>
+                    </div>
+
+                    <div class="fixit-toggle-row">
+                        <label class="fixit-toggle-label">
+                            <input type="checkbox" id="fixit-toggle-corp">
+                            <span>Cross-Origin Resource Policy (CORP)</span>
+                        </label>
+                        <div class="fixit-toggle-caution">
+                            Caution: Test before enabling; can break cross-origin scripts or CDN subresources.
+                        </div>
+                    </div>
+
+                    <div class="fixit-toggle-row">
+                        <label class="fixit-toggle-label">
+                            <input type="checkbox" id="fixit-toggle-coep">
+                            <span>Cross-Origin Embedder Policy (COEP)</span>
+                        </label>
+                        <div class="fixit-toggle-caution">
+                            Caution: Requires all embedded assets to supply explicit CORP/CORS headers.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code Container -->
+            <div class="fixit-code-container">
+                <div class="fixit-code-topbar">
+                    <div class="fixit-code-topbar-left">
+                        <span class="fixit-filename-badge" id="fixit-filename">cyberrecon-security-headers.conf</span>
+                        <a id="fixit-stack-docs" class="fixit-docs-link" href="https://nginx.org/en/docs/http/ngx_http_headers_module.html" target="_blank" rel="noopener noreferrer">
+                            <span>Official Docs</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                <polyline points="15 3 21 3 21 9"></polyline>
+                                <line x1="10" y1="14" x2="21" y2="3"></line>
+                            </svg>
+                        </a>
+                    </div>
+                    <div class="fixit-code-topbar-actions">
+                        <button type="button" class="fixit-btn-copy" id="fixit-btn-copy" title="Copy configuration to clipboard">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <span id="fixit-copy-text">Copy</span>
+                        </button>
+                        <button type="button" class="fixit-btn-download" id="fixit-btn-download" title="Download configuration file">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Download</span>
+                        </button>
+                    </div>
+                </div>
+                <pre class="fixit-code-pre"><code id="fixit-code-block">{{ fixit_kit.content if fixit_kit else '' }}</code></pre>
+                <div class="fixit-lint-disclaimer" style="margin-top: 8px; font-size: 12px; color: var(--color-slate-400); display: flex; align-items: center; gap: 6px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-amber); flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span>Checked by CyberRecon's lint, not by your server. Run nginx -t (or your platform's check) before reloading.</span>
+                </div>
+            </div>
+
+            <!-- Verification Box -->
+            <div class="fixit-verify-container">
+                <div class="fixit-verify-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-mint);">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Verify Your Fixes</span>
+                </div>
+                <p class="fixit-verify-desc">Run these curl commands after deploying to confirm that your server returns each hardened security header:</p>
+                <div class="fixit-verify-list" id="fixit-verify-list">
+                    {% for item in (fixit_kit.verify_commands if fixit_kit else []) %}
+                    <div class="fixit-verify-item">
+                        <div class="fixit-verify-item-header">
+                            <span class="fixit-verify-item-name">
+                                <span class="badge" style="font-size: 10px; background: rgba(0, 245, 160, 0.1); color: var(--color-mint); border: 1px solid rgba(0, 245, 160, 0.25);">{{ item.check_id }}</span>
+                                {{ item.name }}
+                            </span>
+                            {% if item.doc_url %}
+                            <a href="{{ item.doc_url }}" target="_blank" rel="noopener noreferrer" class="fixit-docs-link">Specification &rarr;</a>
+                            {% endif %}
+                        </div>
+                        <div class="fixit-verify-cmd-row">
+                            <code class="fixit-verify-cmd">{{ item.command }}</code>
+                            <button type="button" class="fixit-verify-copy-btn" onclick="copyVerifyCmd(this, '{{ item.command|escape }}')">Copy curl</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Delete Confirmation Modal -->
 <div class="modal-backdrop" id="delete-modal-backdrop"
     style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;">
@@ -749,6 +936,217 @@
             }
             requestAnimationFrame(stepRing);
         }
+        // 6. Fix-it Kit (Config Generator) Modal Logic
+        let currentFixitStack = 'nginx';
+        const scanId = "{{ scan.scan_id }}";
+        const fixitBackdrop = document.getElementById('fixit-modal-backdrop');
+        const fixitBtnOpen = document.getElementById('btn-get-my-fixes');
+        const fixitBtnClose = document.getElementById('fixit-btn-close');
+        const fixitCodeBlock = document.getElementById('fixit-code-block');
+        const fixitFilenameBadge = document.getElementById('fixit-filename');
+        const fixitStackDocsLink = document.getElementById('fixit-stack-docs');
+        const fixitBtnCopy = document.getElementById('fixit-btn-copy');
+        const fixitCopyText = document.getElementById('fixit-copy-text');
+        const fixitBtnDownload = document.getElementById('fixit-btn-download');
+        const fixitVerifyList = document.getElementById('fixit-verify-list');
+
+        const toggleIncludeAll = document.getElementById('fixit-toggle-include-all');
+        const toggleEnforceCsp = document.getElementById('fixit-toggle-enforce-csp');
+        const togglePreload = document.getElementById('fixit-toggle-preload');
+        const toggleCoop = document.getElementById('fixit-toggle-coop');
+        const toggleCorp = document.getElementById('fixit-toggle-corp');
+        const toggleCoep = document.getElementById('fixit-toggle-coep');
+
+        window.openFixitModal = function() {
+            if (!fixitBackdrop) return;
+            fixitBackdrop.classList.add('open');
+            fixitBackdrop.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            const firstInput = fixitBackdrop.querySelector('button, input');
+            if (firstInput) firstInput.focus();
+        };
+
+        window.closeFixitModal = function() {
+            if (!fixitBackdrop) return;
+            fixitBackdrop.classList.remove('open');
+            fixitBackdrop.style.display = 'none';
+            document.body.style.overflow = '';
+            if (fixitBtnOpen) fixitBtnOpen.focus();
+        };
+
+        if (fixitBtnOpen) {
+            fixitBtnOpen.addEventListener('click', window.openFixitModal);
+        }
+        if (fixitBtnClose) {
+            fixitBtnClose.addEventListener('click', window.closeFixitModal);
+        }
+        if (fixitBackdrop) {
+            fixitBackdrop.addEventListener('click', (e) => {
+                if (e.target === fixitBackdrop) window.closeFixitModal();
+            });
+            // Focus trap inside modal
+            fixitBackdrop.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    const focusables = Array.from(fixitBackdrop.querySelectorAll('button:not([disabled]), input:not([disabled]), a:not([disabled]), [tabindex="0"]')).filter(el => el.offsetParent !== null);
+                    if (focusables.length === 0) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey) {
+                        if (document.activeElement === first) {
+                            last.focus();
+                            e.preventDefault();
+                        }
+                    } else {
+                        if (document.activeElement === last) {
+                            first.focus();
+                            e.preventDefault();
+                        }
+                    }
+                }
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && fixitBackdrop && fixitBackdrop.classList.contains('open')) {
+                window.closeFixitModal();
+            }
+        });
+
+        // Automatically open modal if requested via URL query (e.g. from Command Palette)
+        if (new URLSearchParams(window.location.search).get('open_fixes') === '1') {
+            window.openFixitModal();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        async function refreshFixitKit() {
+            const payload = {
+                stack: currentFixitStack,
+                include_all: toggleIncludeAll ? toggleIncludeAll.checked : false,
+                enforce_csp: toggleEnforceCsp ? toggleEnforceCsp.checked : false,
+                enable_hsts_preload: togglePreload ? togglePreload.checked : false,
+                enable_coop: toggleCoop ? toggleCoop.checked : false,
+                enable_corp: toggleCorp ? toggleCorp.checked : false,
+                enable_coep: toggleCoep ? toggleCoep.checked : false,
+            };
+
+            try {
+                const resp = await fetch(`/api/assessments/${scanId}/fixit-kit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) return;
+                const data = await resp.json();
+                if (fixitCodeBlock) fixitCodeBlock.textContent = data.content;
+                if (fixitFilenameBadge) fixitFilenameBadge.textContent = data.filename;
+                if (fixitStackDocsLink) {
+                    fixitStackDocsLink.href = data.stack_docs_url;
+                    fixitStackDocsLink.setAttribute('href', data.stack_docs_url);
+                }
+
+                // Render verify commands
+                if (fixitVerifyList && data.verify_commands) {
+                    fixitVerifyList.innerHTML = data.verify_commands.map(item => `
+                        <div class="fixit-verify-item">
+                            <div class="fixit-verify-item-header">
+                                <span class="fixit-verify-item-name">
+                                    <span class="badge" style="font-size: 10px; background: rgba(0, 245, 160, 0.1); color: var(--color-mint); border: 1px solid rgba(0, 245, 160, 0.25);">${item.check_id}</span>
+                                    ${item.name}
+                                </span>
+                                ${item.doc_url ? `<a href="${item.doc_url}" target="_blank" rel="noopener noreferrer" class="fixit-docs-link">Specification &rarr;</a>` : ''}
+                            </div>
+                            <div class="fixit-verify-cmd-row">
+                                <code class="fixit-verify-cmd">${escapeHtml(item.command)}</code>
+                                <button type="button" class="fixit-verify-copy-btn" onclick="copyVerifyCmd(this, '${escapeHtml(item.command)}')">Copy curl</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (err) {
+                console.error('Error refreshing fixit kit:', err);
+            }
+        }
+
+        // Stack tab switching
+        document.querySelectorAll('.fixit-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.fixit-tab-btn').forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-selected', 'false');
+                });
+                btn.classList.add('active');
+                btn.setAttribute('aria-selected', 'true');
+                currentFixitStack = btn.getAttribute('data-stack');
+                refreshFixitKit();
+            });
+        });
+
+        // Toggle changes
+        [toggleIncludeAll, toggleEnforceCsp, togglePreload, toggleCoop, toggleCorp, toggleCoep].forEach(toggle => {
+            if (toggle) {
+                toggle.addEventListener('change', refreshFixitKit);
+            }
+        });
+
+        // Copy Button with Success Toast and Error State
+        if (fixitBtnCopy) {
+            fixitBtnCopy.addEventListener('click', () => {
+                const textToCopy = fixitCodeBlock ? fixitCodeBlock.textContent : '';
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    if (fixitCopyText) fixitCopyText.textContent = 'Copied!';
+                    fixitBtnCopy.style.borderColor = 'var(--color-mint)';
+                    fixitBtnCopy.style.color = 'var(--color-mint)';
+                    setTimeout(() => {
+                        if (fixitCopyText) fixitCopyText.textContent = 'Copy';
+                        fixitBtnCopy.style.borderColor = '';
+                        fixitBtnCopy.style.color = '';
+                    }, 2000);
+                }).catch(err => {
+                    if (fixitCopyText) fixitCopyText.textContent = 'Failed to copy';
+                    fixitBtnCopy.style.borderColor = 'var(--color-crimson, #ef4444)';
+                    fixitBtnCopy.style.color = 'var(--color-crimson, #ef4444)';
+                    setTimeout(() => {
+                        if (fixitCopyText) fixitCopyText.textContent = 'Copy';
+                        fixitBtnCopy.style.borderColor = '';
+                        fixitBtnCopy.style.color = '';
+                    }, 2500);
+                });
+            });
+        }
+
+        // Download Button
+        if (fixitBtnDownload) {
+            fixitBtnDownload.addEventListener('click', () => {
+                const filename = fixitFilenameBadge ? fixitFilenameBadge.textContent.trim() : 'config.txt';
+                const text = fixitCodeBlock ? fixitCodeBlock.textContent : '';
+                const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        window.copyVerifyCmd = function(btn, cmd) {
+            navigator.clipboard.writeText(cmd).then(() => {
+                const orig = btn.innerText;
+                btn.innerText = 'Copied!';
+                btn.style.color = 'var(--color-mint)';
+                btn.style.borderColor = 'var(--color-mint)';
+                setTimeout(() => {
+                    btn.innerText = orig;
+                    btn.style.color = '';
+                    btn.style.borderColor = '';
+                }, 1800);
+            });
+        };
     })();
 
     function copyRemediation(btn) {

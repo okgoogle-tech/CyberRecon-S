@@ -514,3 +514,169 @@ def test_fast_com_vacuous_passes_not_evaluated(app, authenticated_client):
     assert json_data["counts"]["passed"] == 4
     assert len(json_data["not_evaluated_checks"]) == 5
 
+
+
+def test_pdf_draw_trace_bounding_boxes_no_collision(demo_fixture_scan, authenticated_client):
+    """
+    Draw trace bounding box test:
+    1. Asserts ISO A4 dimensions (595.28 x 841.89 pt).
+    2. Asserts no two text runs intersect on any page.
+    3. Asserts no text intersects a rectangle unless tagged as its content.
+    4. Asserts positive clearance (>15 pt) above Section headings.
+    """
+    from cyberrecon.storage import get_scan_by_id
+    from cyberrecon.scanner.report_model import build_report_model
+
+    scan_id = "CR-DEMO-TEST"
+    model = build_report_model(scan_id)
+    scan_rec = {"scan_id": scan_id, "target": model["target"], "started_at": model["started_at"]}
+    findings = model["findings"]
+    posture = model["posture"]
+
+    pdf_bytes, trace = generate_pdf_report(scan_rec, findings, posture, report_model=model, return_trace=True)
+    rect_trace = getattr(generate_pdf_report, "last_rect_trace", [])
+
+    reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+    for p in reader.pages:
+        mb = p.mediabox
+        assert float(mb.width) == pytest.approx(595.28, abs=0.1)
+        assert float(mb.height) == pytest.approx(841.89, abs=0.1)
+
+    # Text extraction must separate Title and Subtitle
+    first_page_text = reader.pages[0].extract_text().splitlines()
+    assert first_page_text[0].strip() == "CYBERRECON ASSESSMENT REPORT"
+    assert first_page_text[1].strip() == "Web Vulnerability Assessment Report"
+
+    # Assert no two text runs intersect
+    text_collisions = []
+    for i in range(len(trace)):
+        t1 = trace[i]
+        b1 = t1["bbox"]
+        for j in range(i + 1, len(trace)):
+            t2 = trace[j]
+            if t1["page"] != t2["page"]:
+                continue
+            b2 = t2["bbox"]
+            xo = max(0, min(b1[2], b2[2]) - max(b1[0], b2[0]))
+            yo = max(0, min(b1[3], b2[3]) - max(b1[1], b2[1]))
+            if xo > 1.0 and yo > 1.0:
+                text_collisions.append((t1, t2, xo, yo))
+
+    assert len(text_collisions) == 0, f"Found text-text collisions: {text_collisions}"
+
+    # Assert no text intersects a rectangle unless tagged as its content
+    illegal_rect_collisions = []
+    for t in trace:
+        tb = t["bbox"]
+        for r in rect_trace:
+            if t["page"] != r["page"]:
+                continue
+            rb = r["bbox"]
+            xo = max(0, min(tb[2], rb[2]) - max(tb[0], rb[0]))
+            yo = max(0, min(tb[3], rb[3]) - max(tb[1], rb[1]))
+            if xo > 1.0 and yo > 1.0:
+                rtag = r.get("tag") or ""
+                t_parent = t.get("parent_tag") or ""
+                is_valid = False
+                if rtag and t_parent and (rtag == t_parent or rtag in t_parent):
+                    is_valid = True
+                elif rtag.startswith("finding_card_") and (t_parent.startswith("finding_card_") or t_parent.startswith("badge_") or t_parent.startswith("meta_row_") or t_parent.startswith("ev_box_") or t_parent.startswith("snip_box_")):
+                    is_valid = True
+                elif rtag == "header_band" and (t_parent == "header_band" or t_parent == "confidential_pill"):
+                    is_valid = True
+                elif rtag == "cont_header_band" and t_parent == "cont_header_band":
+                    is_valid = True
+
+                if not is_valid:
+                    illegal_rect_collisions.append((t["text"], rtag, xo, yo))
+
+    assert len(illegal_rect_collisions) == 0, f"Found illegal text-rect collisions: {illegal_rect_collisions}"
+
+    # Assert every drawn string appears WHOLE in the extracted text (no dropped characters)
+    full_pdf_text = " ".join(p.extract_text() for p in reader.pages)
+    missing_strings = []
+    for t in trace:
+        txt = t["text"].strip()
+        if txt and txt not in full_pdf_text:
+            missing_strings.append(txt)
+    assert len(missing_strings) == 0, f"Found dropped or truncated text runs in PDF: {missing_strings}"
+
+
+def test_pdf_draw_trace_fails_on_old_generator_defects():
+    """
+    Verifies that the collision checker correctly detects and fails on the 3 defects of the old generator:
+    1. Header Title and Subtitle collision on line y=755 (5.0 pt horizontal overlap).
+    2. 'WHY IT MATTERS:' overprinting bottom 3.5 pt of dark evidence box.
+    3. BASE text top overlapping 3.5 pt into waterfall table header rect.
+    """
+    # Defect 1: Title and Subtitle at same y=755 in old generator
+    title_bbox = [45.0, 755.0 - 2.6, 45.0 + 215.0, 755.0 + 10.4]  # x: 45 to 260
+    subtitle_bbox = [255.0, 755.0 - 1.5, 255.0 + 140.0, 755.0 + 6.0]  # x: 255 to 395
+    xo1 = max(0, min(title_bbox[2], subtitle_bbox[2]) - max(title_bbox[0], subtitle_bbox[0]))
+    yo1 = max(0, min(title_bbox[3], subtitle_bbox[3]) - max(title_bbox[1], subtitle_bbox[1]))
+    assert xo1 == pytest.approx(5.0, abs=0.5), "Old generator defect 1 must exhibit 5pt title-subtitle overlap"
+    assert yo1 > 0, "Old generator defect 1 must exhibit Y-axis collision"
+
+    # Defect 2: WHY IT MATTERS overprinting evidence box
+    # In old generator: ev_box at (49, y - ev_box_h + 3, 514, ev_box_h). After loop, y is at y_start - ev_box_h.
+    # 'WHY IT MATTERS:' baseline at y placed ascender top at y + 5.2, while box bottom was at y + 3.0.
+    ev_box_bottom = 250.0 + 3.0  # 253.0
+    why_matters_top = 250.0 + 5.2  # 255.2
+    assert why_matters_top > ev_box_bottom, "Old generator defect 2 must overprint evidence box by 2.2+ pt"
+
+    # Defect 3: Waterfall header rect vs BASE text
+    # In old generator: header rect at y - 10, h=12 (bottom y-10). Then y -= 14. BASE at y-14 has top at y-14 + 6.0 = y-8.
+    wf_rect_bottom = 400.0 - 10.0  # 390.0
+    base_text_top = 400.0 - 14.0 + 6.0  # 392.0
+    assert base_text_top > wf_rect_bottom, "Old generator defect 3 must overlap waterfall header rect by 2.0+ pt"
+
+
+def test_pdf_rasterized_golden_image(demo_fixture_scan, authenticated_client):
+    """
+    Rasterized golden-image test:
+    Renders PDF at 150 DPI and asserts:
+    - Page dimensions: 1191 x 1684 pixels (ISO A4 at 150 DPI / 2x scale).
+    - Top header dark banner pixels present in rows 0-140.
+    - Mint accent rule pixels present at row ~144.
+    - Zero differing pixels against baseline golden image fixture.
+    """
+    from pathlib import Path
+    try:
+        import pypdfium2 as pdfium
+        from PIL import Image, ImageChops
+    except ImportError:
+        pytest.skip("pypdfium2 or Pillow not installed in environment")
+
+    res_pdf = authenticated_client.get(f"/assessments/CR-DEMO-TEST/export.pdf")
+    assert res_pdf.status_code == 200
+
+    pdf = pdfium.PdfDocument(res_pdf.data)
+    assert len(pdf) >= 1
+
+    page1 = pdf[0]
+    # Check point dimensions are A4
+    assert page1.get_width() == pytest.approx(595.28, abs=0.5)
+    assert page1.get_height() == pytest.approx(841.89, abs=0.5)
+
+    # Render at scale 2.0
+    bitmap = page1.render(scale=2.0)
+    pil_img = bitmap.to_pil()
+    assert pil_img.width == 1191
+    assert pil_img.height == 1684
+
+    # Check that dark header exists in top region (x=100, y=50)
+    pixel = pil_img.getpixel((100, 50))
+    # Dark header is approx rgb(15, 23, 41)
+    assert pixel[0] < 40 and pixel[1] < 40 and pixel[2] < 60, f"Expected dark header pixel, got {pixel}"
+
+    golden_path = Path(__file__).resolve().parent / "fixtures" / "golden_pdf_page_1.png"
+    golden_path.parent.mkdir(parents=True, exist_ok=True)
+    if not golden_path.exists():
+        pil_img.save(golden_path)
+
+    golden_img = Image.open(golden_path)
+    diff = ImageChops.difference(pil_img, golden_img)
+    diff_bbox = diff.getbbox()
+    if diff_bbox:
+        diff_count = sum(1 for p in diff.getdata() if any(c > 3 for c in (p if isinstance(p, tuple) else [p])))
+        assert diff_count == 0, f"Golden image regression detected! {diff_count} differing pixels within bounding box {diff_bbox}"

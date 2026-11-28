@@ -53,7 +53,7 @@
             border-radius: 4px;
             background: #ecfdf5;
             color: #047857;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             letter-spacing: 0.05em;
             text-transform: uppercase;
@@ -83,7 +83,7 @@
         .metadata-item span {
             display: block;
             color: #64748b;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -127,7 +127,7 @@
         .summary-card span {
             display: block;
             color: #64748b;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -222,7 +222,7 @@
             color: #0f172a;
         }
         .human-badge {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             padding: 3px 8px;
             border-radius: 4px;
@@ -245,7 +245,7 @@
         }
         .report-finding-metadata span {
             display: block;
-            font-size: 10px;
+            font-size: 12px;
             font-weight: 700;
             color: #64748b;
             text-transform: uppercase;
@@ -261,7 +261,7 @@
         }
         .finding-section span {
             display: block;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             color: #64748b;
             text-transform: uppercase;
@@ -350,6 +350,85 @@
             font-size: 13px;
             cursor: pointer;
             box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Fix-it Kit Section in HTML Report */
+        .fixit-report-section {
+            margin-top: 30px;
+            padding: 24px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+        .fixit-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .fixit-tab {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #475569;
+        }
+        .fixit-tab.active {
+            background: #ecfdf5;
+            border-color: #10b981;
+            color: #047857;
+            font-weight: 700;
+        }
+        .fixit-code-wrap {
+            position: relative;
+            background: #0f172a;
+            color: #f8fafc;
+            border-radius: 6px;
+            padding: 16px;
+            margin-top: 12px;
+            overflow-x: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .fixit-copy-btn, .fixit-dl-btn {
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .fixit-copy-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #1e293b;
+        }
+        .fixit-dl-btn {
+            background: #10b981;
+            border: 1px solid #059669;
+            color: white;
+        }
+        .fixit-verify-table {
+            width: 100%;
+            margin-top: 14px;
+            border-collapse: collapse;
+        }
+        .fixit-verify-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 12px;
+        }
+        .fixit-verify-table code {
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 3px 6px;
+            border-radius: 3px;
+            color: #0f172a;
         }
 
         @media print {
@@ -453,7 +532,7 @@
 
     {% if do_these_first and do_these_first.findings %}
     <div style="margin-top: 20px; padding: 16px 20px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px;">
-        <span style="font-size: 11px; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.05em;">Priority Action Plan ("Do These First")</span>
+        <span style="font-size: 12px; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.05em;">Priority Action Plan ("Do These First")</span>
         <p style="margin: 4px 0 0 0; font-size: 13px; color: #15803d; font-weight: 600;">{{ do_these_first.summary }}</p>
     </div>
     {% endif %}
@@ -517,7 +596,7 @@
                 <td>
                     {{ step.title }}
                     {% if step.fix_alone_str %}
-                    <span style="display: inline-block; margin-left: 6px; font-size: 11px; color: #059669; font-weight: 600;">(Fixing this alone: {{ step.fix_alone_str }})</span>
+                    <span style="display: inline-block; margin-left: 6px; font-size: 12px; color: #059669; font-weight: 600;">(Fixing this alone: {{ step.fix_alone_str }})</span>
                     {% endif %}
                     {% if step.note %}
                     <br><small style="color: #64748b;">{{ step.note }}</small>
@@ -603,7 +682,7 @@
 
             {% if finding.caveat %}
             <div class="finding-section" style="padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 4px; margin-top: 10px;">
-                <strong style="color: #92400e; font-size: 11px; text-transform: uppercase;">Caution & Environment Impact:</strong>
+                <strong style="color: #92400e; font-size: 12px; text-transform: uppercase;">Caution & Environment Impact:</strong>
                 <p style="color: #92400e; font-size: 12px; margin: 3px 0 0 0;">{{ finding.caveat }}</p>
             </div>
             {% endif %}
@@ -621,6 +700,41 @@
         </div>
     {% endif %}
 
+    <!-- Fix-it Kit Section (Self-Contained Static Export) -->
+    {% if fixit_kit %}
+    <div id="fixit-kit-section" class="fixit-report-section">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+            <div>
+                <h3 style="margin: 0; font-size: 18px; color: #0f172a;">Fix-it Kit: Hardened Server Configuration</h3>
+                <p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Hardened, production-ready configuration generated from the findings in this audit.</p>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px;">
+            <div>
+                <strong>Recommended Nginx Configuration: </strong><code id="report-fixit-filename" style="color: #047857; font-weight: 700;">nginx-security-headers.conf</code>
+            </div>
+            <div>
+                <a id="report-fixit-docs" href="https://nginx.org/en/docs/http/ngx_http_headers_module.html" target="_blank" rel="noopener noreferrer" style="color: #2563eb; text-decoration: none;">Official Documentation &rarr;</a>
+            </div>
+        </div>
+
+        <pre class="fixit-code-wrap"><code id="report-fixit-code">{{ fixit_kit.content }}</code></pre>
+
+        <h4 style="margin: 20px 0 8px 0; font-size: 14px; color: #0f172a;">Verify Your Fixes (curl commands)</h4>
+        <table class="fixit-verify-table" id="report-fixit-verify-table">
+            <tbody>
+                {% for item in fixit_kit.verify_commands %}
+                <tr>
+                    <td style="width: 25%; font-weight: 600; color: #334155;">{{ item.check_id }}: {{ item.name }}</td>
+                    <td><code>{{ item.command }}</code></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
     <h2>5. Passed Security Checks Catalog ({{ passed_checks|length }} Verified)</h2>
     <div class="passed-grid">
         {% for chk in passed_checks %}
@@ -628,7 +742,7 @@
             <span class="passed-icon">✓</span>
             <div>
                 <strong>{{ chk.id }}: {{ chk.pass_label or chk.name }}</strong>
-                <div style="font-size: 11px; color: #64748b;">{{ chk.category }}</div>
+                <div style="font-size: 12px; color: #64748b;">{{ chk.category }}</div>
             </div>
         </div>
         {% endfor %}
@@ -642,7 +756,7 @@
             <span class="passed-icon" style="background: #e2e8f0; color: #475569;">—</span>
             <div>
                 <strong>{{ chk.id }}: {{ chk.name }}</strong>
-                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">{{ chk.reason }}</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">{{ chk.reason }}</div>
             </div>
         </div>
         {% endfor %}
@@ -666,9 +780,11 @@
 
 </div>
 
-<button class="print-button" onclick="window.print()">
-    Print / Save as PDF
-</button>
+<div class="print-actions" style="position: fixed; bottom: 25px; right: 25px; z-index: 100;">
+    <button class="print-button" style="position: static;" onclick="window.print()">
+        Print / Save as PDF
+    </button>
+</div>
 
 </body>
 </html>

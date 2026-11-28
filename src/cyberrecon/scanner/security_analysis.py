@@ -34,9 +34,13 @@ def get_header(recon, header_name):
         {},
     ) or {}
 
-    value = headers.get(
-        header_name
-    )
+    value = headers.get(header_name)
+    if value is None:
+        target_lower = header_name.lower()
+        for k, v in headers.items():
+            if str(k).lower() == target_lower:
+                value = v
+                break
 
     if value is None:
         return None

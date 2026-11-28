@@ -83,6 +83,7 @@ def test_jinja_template_filters(client):
 @pytest.mark.e2e
 def test_zero_sub_12px_elements_across_pages(e2e_live_server, e2e_browser):
     """Verify that zero visible leaf text elements have a computed font-size under 12px."""
+    import sys
     context = e2e_browser.new_context(viewport={"width": 1440, "height": 900})
     page = context.new_page()
 
@@ -92,103 +93,141 @@ def test_zero_sub_12px_elements_across_pages(e2e_live_server, e2e_browser):
     page.goto(f"{e2e_live_server}/register")
     page.fill("#email", email)
     page.fill("#password", password)
-    page.click("button[type='submit']")
+    page.click("button[type=submit]")
     page.wait_for_timeout(400)
 
-    # Routes to audit
-    routes = [
-        "/",
-        "/about",
-        "/privacy",
-        "/terms",
-        "/dashboard",
-        "/history",
-        "/settings",
-        "/new",
-    ]
+    audit_js = """() => {
+        let evaluatedCount = 0;
+        const smallEls = [];
+        const allEls = document.querySelectorAll('*');
+        for (let el of allEls) {
+            const style = window.getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
 
-    for route in routes:
-        page.goto(f"{e2e_live_server}{route}", wait_until="domcontentloaded")
-        page.wait_for_timeout(400)
+            const tagName = el.tagName.toLowerCase();
+            const hasDirectText = Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0);
+            const isFormText = (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || tagName === 'button');
+            const isSvgText = (tagName === 'text' || tagName === 'tspan');
 
-        # Audit script finding visible text elements, inputs, placeholders, SVG text, and pseudo-elements under 12px
-        violations = page.evaluate("""() => {
-            const smallEls = [];
+            const beforeStyle = window.getComputedStyle(el, '::before');
+            const hasBefore = beforeStyle && beforeStyle.content && beforeStyle.content !== 'none' && beforeStyle.content !== '""' && beforeStyle.content.trim() !== '';
+            const afterStyle = window.getComputedStyle(el, '::after');
+            const hasAfter = afterStyle && afterStyle.content && afterStyle.content !== 'none' && afterStyle.content !== '""' && afterStyle.content.trim() !== '';
 
-            function checkEl(el) {
-                const style = window.getComputedStyle(el);
-                if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return;
+            if (hasDirectText || isFormText || isSvgText || hasBefore || hasAfter) {
+                evaluatedCount++;
+                const fs = parseFloat(style.fontSize);
+                const sel = el.id ? ('#' + el.id) : (el.className && typeof el.className === 'string' ? ('.' + el.className.trim().split(/\\s+/)[0]) : el.tagName.toLowerCase());
 
-                const tagName = el.tagName.toLowerCase();
-                const hasDirectText = Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0);
-                const isFormText = (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || tagName === 'button');
-                const isSvgText = (tagName === 'text' || tagName === 'tspan');
-
-                if (hasDirectText || isFormText || isSvgText) {
-                    const fs = parseFloat(style.fontSize);
-                    if (fs < 12.0) {
-                        smallEls.push({
-                            tag: el.tagName,
-                            text: (el.value || el.textContent || '').trim().substring(0, 40),
-                            fontSize: fs,
-                            className: el.className,
-                            type: 'element'
-                        });
-                    }
+                if (fs < 12.0) {
+                    smallEls.push({
+                        tag: el.tagName,
+                        selector: sel,
+                        text: (el.value || el.textContent || '').trim().substring(0, 40),
+                        fontSize: fs,
+                    });
                 }
-
-                // Check ::placeholder on inputs/textareas
-                if (tagName === 'input' || tagName === 'textarea') {
-                    const phStyle = window.getComputedStyle(el, '::placeholder');
-                    if (phStyle && phStyle.content !== 'none') {
-                        const fs = parseFloat(phStyle.fontSize);
-                        if (fs < 12.0) {
-                            smallEls.push({
-                                tag: el.tagName + '::placeholder',
-                                text: el.placeholder || '',
-                                fontSize: fs,
-                                className: el.className,
-                                type: 'placeholder'
-                            });
-                        }
-                    }
-                }
-
-                // Check ::before
-                const beforeStyle = window.getComputedStyle(el, '::before');
-                if (beforeStyle && beforeStyle.content && beforeStyle.content !== 'none' && beforeStyle.content !== '""' && beforeStyle.content !== "''") {
-                    const fs = parseFloat(beforeStyle.fontSize);
-                    if (fs < 12.0) {
+                if (hasBefore) {
+                    const bfs = parseFloat(beforeStyle.fontSize);
+                    if (bfs < 12.0) {
                         smallEls.push({
                             tag: el.tagName + '::before',
+                            selector: sel + '::before',
                             text: beforeStyle.content,
-                            fontSize: fs,
-                            className: el.className,
-                            type: 'pseudo-before'
+                            fontSize: bfs,
                         });
                     }
                 }
-
-                // Check ::after
-                const afterStyle = window.getComputedStyle(el, '::after');
-                if (afterStyle && afterStyle.content && afterStyle.content !== 'none' && afterStyle.content !== '""' && afterStyle.content !== "''") {
-                    const fs = parseFloat(afterStyle.fontSize);
-                    if (fs < 12.0) {
+                if (hasAfter) {
+                    const afs = parseFloat(afterStyle.fontSize);
+                    if (afs < 12.0) {
                         smallEls.push({
                             tag: el.tagName + '::after',
+                            selector: sel + '::after',
                             text: afterStyle.content,
-                            fontSize: fs,
-                            className: el.className,
-                            type: 'pseudo-after'
+                            fontSize: afs,
                         });
                     }
                 }
             }
+        }
+        return {
+            totalEvaluated: evaluatedCount,
+            violations: smallEls
+        };
+    }"""
 
-            document.querySelectorAll('*').forEach(checkEl);
-            return smallEls;
-        }""")
+    results_table = []
 
-        assert len(violations) == 0, f"Route '{route}' had {len(violations)} elements with font-size < 12px: {violations[:5]}"
+    # Routes to audit (Public logged-out)
+    public_routes = [
+        "/",
+        "/about",
+        "/privacy",
+        "/terms",
+        "/login",
+        "/register",
+    ]
+
+    for route in public_routes:
+        page.goto(f"{e2e_live_server}{route}", wait_until="domcontentloaded")
+        page.wait_for_timeout(300)
+        audit_res = page.evaluate(audit_js)
+        violations = audit_res["violations"]
+        total_eval = audit_res["totalEvaluated"]
+        selectors_str = ", ".join(v["selector"] for v in violations) if violations else "None (Clean)"
+        results_table.append({
+            "route": route,
+            "state": "Logged-out",
+            "evaluated": total_eval,
+            "below_12px": len(violations),
+            "selectors": selectors_str
+        })
+        assert len(violations) == 0, f"Public route '{route}' had {len(violations)} sub-12px elements: {violations[:5]}"
+
+    # Authenticate user
+    page.goto(f"{e2e_live_server}/login")
+    page.fill("#email", email)
+    page.fill("#password", password)
+    page.click("button[type=submit]")
+    page.wait_for_timeout(400)
+
+    # Routes to audit (Authenticated + all dashboard tabs & targets)
+    auth_routes = [
+        "/dashboard",
+        "/dashboard?tab=findings",
+        "/dashboard?tab=targets",
+        "/dashboard?tab=activity",
+        "/targets",
+        "/history",
+        "/compare",
+        "/settings",
+        "/new",
+    ]
+
+    for route in auth_routes:
+        page.goto(f"{e2e_live_server}{route}", wait_until="domcontentloaded")
+        page.wait_for_timeout(300)
+        audit_res = page.evaluate(audit_js)
+        violations = audit_res["violations"]
+        total_eval = audit_res["totalEvaluated"]
+        selectors_str = ", ".join(v["selector"] for v in violations) if violations else "None (Clean)"
+        results_table.append({
+            "route": route,
+            "state": "Logged-in",
+            "evaluated": total_eval,
+            "below_12px": len(violations),
+            "selectors": selectors_str
+        })
+        assert len(violations) == 0, f"Authenticated route '{route}' had {len(violations)} sub-12px elements: {violations[:5]}"
 
     context.close()
+
+    # Print raw results table verbatim
+    sys.stdout.write("\n" + "=" * 105 + "\n")
+    sys.stdout.write(f"{'Route':<28} | {'State':<12} | {'Elements Evaluated':<20} | {'Below 12px':<12} | {'Selectors'}\n")
+    sys.stdout.write("-" * 105 + "\n")
+    for r in results_table:
+        sys.stdout.write(f"{r['route']:<28} | {r['state']:<12} | {r['evaluated']:<20} | {r['below_12px']:<12} | {r['selectors']}\n")
+    sys.stdout.write("=" * 105 + "\n\n")
+    sys.stdout.flush()

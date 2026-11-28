@@ -1,31 +1,885 @@
-{% extends "base.html" %}
 
-{% block title %}500 Internal Error | CyberRecon{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>500 | CyberRecon System Failure</title>
 
-{% block content %}
-<div class="error-page-shell" style="min-height: calc(100vh - 180px); display: flex; align-items: center; justify-content: center; padding: 40px 16px; width: 100%;">
-    <div class="card" style="max-width: 520px; width: 100%; padding: 48px 36px; text-align: center; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);">
-        
-        <div style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--sev-critical); letter-spacing: 0.04em; margin-bottom: 12px;">
-            ERROR 500 // ENGINE EXCEPTION
-        </div>
+    <style>
+        :root {
+            --bg: #070b14;
+            --panel: #0e1524;
+            --panel-2: #101a2b;
+            --border: rgba(148, 163, 184, .13);
+            --text: #e8edf7;
+            --muted: #8290a8;
+            --red: #ff4968;
+            --cyan: #49d9f5;
+            --green: #35e0a1;
+            --mono: "Consolas", "Courier New", monospace;
+        }
 
-        <h1 style="font-size: 28px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; margin-bottom: 12px;">
-            Diagnostic Analysis Interrupted
-        </h1>
+        * {
+            box-sizing: border-box;
+        }
 
-        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 32px;">
-            An unexpected error occurred while executing the security check registry or rendering telemetry. The application kernel aborted the operation safely.
-        </p>
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            margin: 0;
+        }
 
-        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-            <a href="{{ url_for('dashboard') if current_user_id else url_for('home') }}" class="btn-primary" style="padding: 10px 20px; font-size: 13.5px;">
-                &larr; Safe Recovery to Dashboard
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Full-screen background */
+
+        .error-screen {
+            position: relative;
+            min-height: 100svh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(20px, 4vw, 60px);
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        .error-screen::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -2;
+            background:
+                radial-gradient(ellipse at 75% 45%,
+                    rgba(255, 73, 104, .09), transparent 40%),
+                radial-gradient(ellipse at 20% 80%,
+                    rgba(73, 217, 245, .05), transparent 45%),
+                var(--bg);
+        }
+
+        /* Grid */
+
+        .grid-background {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            opacity: .19;
+            background-image:
+                linear-gradient(rgba(130, 150, 180, .08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(130, 150, 180, .08) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+        }
+
+        /* Ambient lights */
+
+        .ambient {
+            position: absolute;
+            width: 420px;
+            height: 420px;
+            border-radius: 50%;
+            filter: blur(110px);
+            opacity: .08;
+            pointer-events: none;
+        }
+
+        .ambient-red {
+            background: var(--red);
+            right: -180px;
+            top: 10%;
+        }
+
+        .ambient-cyan {
+            background: var(--cyan);
+            left: -180px;
+            bottom: 0;
+        }
+
+        /* Main layout */
+
+        .error-container {
+            width: min(100%, 1120px);
+            position: relative;
+            z-index: 1;
+            animation: entrance .65s ease-out both;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 35px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font: 11px var(--mono);
+            letter-spacing: 2px;
+            color: #aab6ca;
+        }
+
+        .brand-icon {
+            width: 28px;
+            height: 28px;
+            border: 1px solid rgba(73, 217, 245, .3);
+            color: var(--cyan);
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: bold;
+            font-size: 13px;
+            background: rgba(73, 217, 245, .04);
+        }
+
+        .system-badge {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 12px;
+            border: 1px solid rgba(255, 73, 104, .22);
+            border-radius: 6px;
+            color: var(--red);
+            background: rgba(255, 73, 104, .045);
+            font: 10px var(--mono);
+            letter-spacing: 1px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--red);
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Hero */
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .hero-copy {
+            padding: 15px 0;
+        }
+
+        .eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--red);
+            font: bold 11px var(--mono);
+            letter-spacing: 2px;
+            margin-bottom: 24px;
+        }
+
+        .eyebrow-line {
+            height: 1px;
+            width: 28px;
+            background: var(--red);
+        }
+
+        .error-number {
+            font: 900 clamp(100px, 15vw, 190px)/.82 var(--mono);
+            letter-spacing: -14px;
+            margin: 0 0 28px -8px;
+            position: relative;
+            width: fit-content;
+            color: #f2f5fc;
+        }
+
+        .error-number::before,
+        .error-number::after {
+            content: "500";
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+        }
+
+        .error-number::before {
+            color: var(--red);
+            animation: glitch-red 5s infinite;
+        }
+
+        .error-number::after {
+            color: var(--cyan);
+            animation: glitch-cyan 5s infinite;
+        }
+
+        .hero-title {
+            font-size: clamp(24px, 3.2vw, 38px);
+            font-weight: 750;
+            letter-spacing: -1.2px;
+            margin: 0 0 15px;
+        }
+
+        .hero-description {
+            max-width: 520px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.85;
+            margin: 0;
+        }
+
+        .hero-description strong {
+            color: #cbd5e5;
+            font-weight: 600;
+        }
+
+        /* Robot scene */
+
+        .robot-scene {
+            min-height: 370px;
+            position: relative;
+            display: grid;
+            place-items: center;
+        }
+
+        .orbit {
+            position: absolute;
+            width: 310px;
+            height: 310px;
+            border: 1px dashed rgba(255, 73, 104, .19);
+            border-radius: 50%;
+            animation: rotate 35s linear infinite;
+        }
+
+        .orbit::before {
+            content: "";
+            position: absolute;
+            top: 35px;
+            left: 35px;
+            width: 9px;
+            height: 9px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--red);
+        }
+
+        .orbit-2 {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border: 1px solid rgba(73, 217, 245, .12);
+            border-radius: 50%;
+        }
+
+        .orbit-3 {
+            position: absolute;
+            width: 175px;
+            height: 175px;
+            border: 1px solid rgba(73, 217, 245, .08);
+            border-radius: 50%;
+        }
+
+        .robot {
+            position: relative;
+            z-index: 2;
+            width: 176px;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .antenna {
+            height: 35px;
+            width: 4px;
+            background: #54657f;
+            margin: auto;
+            position: relative;
+        }
+
+        .antenna::after {
+            content: "";
+            position: absolute;
+            width: 13px;
+            height: 13px;
+            top: -7px;
+            left: -4.5px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 18px rgba(255, 73, 104, .7);
+        }
+
+        .robot-head {
+            position: relative;
+            height: 145px;
+            border: 1px solid #394960;
+            border-radius: 32px;
+            padding: 14px;
+            background: linear-gradient(145deg, #1b293e, #101827 75%);
+            box-shadow:
+                inset 0 1px rgba(255,255,255,.04),
+                0 25px 70px rgba(0,0,0,.3),
+                0 0 40px rgba(255,73,104,.04);
+        }
+
+        .robot-head::before,
+        .robot-head::after {
+            content: "";
+            position: absolute;
+            top: 54px;
+            width: 8px;
+            height: 30px;
+            background: #60718b;
+        }
+
+        .robot-head::before {
+            left: -8px;
+            border-radius: 5px 0 0 5px;
+        }
+
+        .robot-head::after {
+            right: -8px;
+            border-radius: 0 5px 5px 0;
+        }
+
+        .robot-face {
+            position: relative;
+            height: 100%;
+            border-radius: 21px;
+            background: #06101d;
+            border: 1px solid rgba(73,217,245,.2);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .robot-face::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(73,217,245,.5);
+            box-shadow: 0 0 15px rgba(73,217,245,.2);
+            animation: face-scan 4s linear infinite;
+        }
+
+        .eyes {
+            display: flex;
+            gap: 35px;
+        }
+
+        .eye {
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: var(--red);
+            box-shadow: 0 0 20px rgba(255,73,104,.7);
+            animation: blink 5s infinite;
+        }
+
+        .mouth {
+            width: 37px;
+            height: 4px;
+            border-radius: 10px;
+            background: var(--red);
+            opacity: .75;
+        }
+
+        .robot-body {
+            width: 115px;
+            height: 62px;
+            margin: 10px auto 0;
+            border: 1px solid #394960;
+            border-radius: 13px 13px 20px 20px;
+            background: linear-gradient(145deg, #1b293e, #101827);
+            display: grid;
+            place-items: center;
+        }
+
+        .robot-core {
+            width: 75px;
+            height: 35px;
+            border: 1px solid rgba(73,217,245,.2);
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            color: var(--cyan);
+            font: bold 11px var(--mono);
+            letter-spacing: 3px;
+            box-shadow: inset 0 0 15px rgba(73,217,245,.03);
+        }
+
+        .robot-shadow {
+            position: absolute;
+            width: 125px;
+            height: 18px;
+            background: rgba(0,0,0,.35);
+            filter: blur(12px);
+            bottom: 32px;
+            border-radius: 50%;
+        }
+
+        .robot-message {
+            position: absolute;
+            top: 10px;
+            right: 0;
+            color: var(--red);
+            border: 1px solid rgba(255,73,104,.2);
+            background: var(--panel);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font: 10px var(--mono);
+            animation: float 4s ease-in-out infinite reverse;
+        }
+
+        /* Terminal */
+
+        .terminal {
+            margin-top: 32px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #090f1b;
+            box-shadow: 0 20px 60px rgba(0,0,0,.15);
+        }
+
+        .terminal-header {
+            height: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            background: #111a2a;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .terminal-title {
+            color: #9aaac3;
+            font: 10px var(--mono);
+            letter-spacing: 1px;
+        }
+
+        .terminal-lights {
+            display: flex;
+            gap: 6px;
+        }
+
+        .terminal-lights i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #45536a;
+        }
+
+        .terminal-lights i:first-child {
+            background: var(--red);
+        }
+
+        .terminal-content {
+            padding: 17px 20px;
+            font: 11px/2 var(--mono);
+            color: #647995;
+        }
+
+        .terminal-line {
+            opacity: 0;
+            animation: line-appear .35s ease forwards;
+        }
+
+        .terminal-line:nth-child(1) { animation-delay: .3s; }
+        .terminal-line:nth-child(2) { animation-delay: .65s; }
+        .terminal-line:nth-child(3) { animation-delay: 1s; }
+        .terminal-line:nth-child(4) { animation-delay: 1.35s; }
+        .terminal-line:nth-child(5) { animation-delay: 1.7s; }
+
+        .terminal-error { color: #ff6b82; }
+        .terminal-safe { color: var(--green); }
+
+        .cursor {
+            display: inline-block;
+            height: 13px;
+            width: 7px;
+            background: var(--red);
+            vertical-align: -2px;
+            animation: cursor-blink 1s step-end infinite;
+        }
+
+        /* Buttons */
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .action {
+            min-height: 44px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 9px;
+            padding: 12px 19px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 650;
+            transition: .2s ease;
+        }
+
+        .action:hover {
+            transform: translateY(-2px);
+        }
+
+        .action-primary {
+            color: white;
+            background: var(--red);
+            border: 1px solid var(--red);
+            box-shadow: 0 5px 25px rgba(255,73,104,.15);
+        }
+
+        .action-primary:hover {
+            background: #ff5c77;
+            box-shadow: 0 8px 30px rgba(255,73,104,.25);
+        }
+
+        .action-secondary {
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+        }
+
+        .action-secondary:hover {
+            border-color: rgba(148,163,184,.35);
+            background: #141e30;
+        }
+
+        /* Footer */
+
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 35px;
+            padding-top: 19px;
+            border-top: 1px solid var(--border);
+            font: 9px var(--mono);
+            color: #60708a;
+            letter-spacing: 1px;
+        }
+
+        .footer-status {
+            color: var(--red);
+        }
+
+        /* Animations */
+
+        @keyframes pulse {
+            50% { opacity: .35; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes rotate {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes blink {
+            0%, 46%, 50%, 100% { transform: scaleY(1); }
+            48% { transform: scaleY(.1); }
+        }
+
+        @keyframes face-scan {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: .7; }
+            90% { opacity: .7; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        @keyframes glitch-red {
+            0%, 92%, 100% { opacity: 0; transform: none; }
+            93% { opacity: .7; transform: translate(-4px, 2px); clip-path: inset(20% 0 55% 0); }
+            94% { opacity: 0; }
+            96% { opacity: .5; transform: translate(3px, -1px); clip-path: inset(60% 0 20% 0); }
+            97% { opacity: 0; }
+        }
+
+        @keyframes glitch-cyan {
+            0%, 95%, 100% { opacity: 0; transform: none; }
+            96% { opacity: .6; transform: translate(3px, -2px); clip-path: inset(55% 0 25% 0); }
+            97% { opacity: 0; }
+        }
+
+        @keyframes cursor-blink {
+            50% { opacity: 0; }
+        }
+
+        @keyframes line-appear {
+            to { opacity: 1; }
+        }
+
+        @keyframes entrance {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+
+        @media (max-width: 800px) {
+            .error-screen {
+                padding: 24px 18px;
+            }
+
+            .topbar {
+                margin-bottom: 20px;
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .hero-copy {
+                text-align: center;
+            }
+
+            .eyebrow {
+                justify-content: center;
+            }
+
+            .error-number {
+                margin-left: auto;
+                margin-right: auto;
+                letter-spacing: -7px;
+            }
+
+            .hero-description {
+                margin: auto;
+            }
+
+            .robot-scene {
+                min-height: 310px;
+            }
+
+            .orbit {
+                width: 255px;
+                height: 255px;
+            }
+
+            .robot-message {
+                right: 3%;
+            }
+
+            .actions {
+                justify-content: center;
+            }
+
+            .footer {
+                justify-content: center;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .brand {
+                font-size: 9px;
+                letter-spacing: 1px;
+            }
+
+            .brand-icon {
+                width: 25px;
+                height: 25px;
+            }
+
+            .system-badge {
+                font-size: 9px;
+                padding: 7px 9px;
+            }
+
+            .hero-title {
+                font-size: 25px;
+            }
+
+            .hero-description {
+                font-size: 13px;
+            }
+
+            .terminal-content {
+                padding: 14px;
+                font-size: 10px;
+            }
+
+            .action {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="error-screen">
+    <div class="grid-background"></div>
+    <div class="ambient ambient-red"></div>
+    <div class="ambient ambient-cyan"></div>
+
+    <main class="error-container">
+
+        <!-- Header -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon">C</div>
+                CYBERRECON <span style="color:#46536b">//</span> SYSTEM MONITOR
+            </div>
+
+            <div class="system-badge">
+                <span class="status-dot"></span>
+                SYSTEM DEGRADED
+            </div>
+        </header>
+
+        <!-- Main hero -->
+        <section class="hero">
+
+            <div class="hero-copy">
+                <div class="eyebrow">
+                    <span class="eyebrow-line"></span>
+                    CRITICAL SYSTEM INTERRUPTION
+                </div>
+
+                <h1 class="error-number">500</h1>
+
+                <h2 class="hero-title">
+                    Diagnostic Analysis Interrupted
+                </h2>
+
+                <p class="hero-description">
+                    Something went wrong inside the CyberRecon engine.
+                    An unexpected exception interrupted this operation.
+                    <strong>Your session remains intact</strong>,
+                    but the requested process couldn't be completed.
+                </p>
+            </div>
+
+            <!-- Animated diagnostic character -->
+            <div class="robot-scene">
+
+                <div class="orbit"></div>
+                <div class="orbit-2"></div>
+                <div class="orbit-3"></div>
+
+                <div class="robot-message">
+                    SYSTEM? ... SYSTEM?!
+                </div>
+
+                <div class="robot">
+                    <div class="antenna"></div>
+
+                    <div class="robot-head">
+                        <div class="robot-face">
+                            <div class="eyes">
+                                <span class="eye"></span>
+                                <span class="eye"></span>
+                            </div>
+                            <div class="mouth"></div>
+                        </div>
+                    </div>
+
+                    <div class="robot-body">
+                        <div class="robot-core">CR</div>
+                    </div>
+                </div>
+
+                <div class="robot-shadow"></div>
+            </div>
+        </section>
+
+        <!-- System terminal -->
+        <section class="terminal">
+
+            <div class="terminal-header">
+                <span class="terminal-title">
+                    &gt; SYSTEM_DIAGNOSTICS.log
+                </span>
+
+                <div class="terminal-lights">
+                    <i></i><i></i><i></i>
+                </div>
+            </div>
+
+            <div class="terminal-content">
+                <div class="terminal-line">
+                    [SYS] CyberRecon diagnostic engine initialized...
+                </div>
+
+                <div class="terminal-line terminal-error">
+                    [ERR] Unexpected exception detected // CODE: 500
+                </div>
+
+                <div class="terminal-line">
+                    [SYS] Analysis process terminated unexpectedly.
+                </div>
+
+                <div class="terminal-line terminal-safe">
+                    [SAFE] Session integrity maintained.
+                </div>
+
+                <div class="terminal-line">
+                    [SYS] Awaiting recovery command <span class="cursor"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recovery controls -->
+        <nav class="actions">
+
+            <a href="{{ url_for('dashboard') if current_user_id else url_for('home') }}"
+               class="action action-primary">
+                <span>←</span>
+                Safe Recovery
             </a>
-            <a href="javascript:location.reload()" class="btn-subtle" style="padding: 10px 18px; font-size: 13.5px;">
+
+            <a href="javascript:location.reload()"
+               class="action action-secondary">
+                <span>↻</span>
                 Retry Operation
             </a>
-        </div>
-    </div>
+
+        </nav>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <span>CYBERRECON // INCIDENT 500</span>
+            <span>CORE SYSTEMS · DEGRADED</span>
+        </footer>
+
+    </main>
 </div>
-{% endblock %}
+
+</body>
+</html>
+

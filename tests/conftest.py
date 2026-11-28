@@ -158,18 +158,14 @@ def e2e_live_server():
     import requests
     import werkzeug.serving
 
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    sock.close()
-
     import os
     os.environ["CYBERRECON_LAB_MODE"] = "1"
     os.environ["CYBERRECON_ENV"] = "development"
     os.environ["CYBERRECON_BIND_HOST"] = "127.0.0.1"
 
     server_app = create_app({"TESTING": True, "CSRF_PROTECTION_ENABLED": False})
-    server = werkzeug.serving.make_server("127.0.0.1", port, server_app)
+    server = werkzeug.serving.make_server("127.0.0.1", 0, server_app)
+    port = server.port
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
 

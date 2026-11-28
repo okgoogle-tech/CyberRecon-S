@@ -113,7 +113,8 @@ def calculate_fix_alone_gain(
         f for f in all_findings
         if (f.get("finding_code") or f.get("check_id") or f.get("id")) != target_finding_id
     ]
-    new_score = calculate_posture_score(remaining, is_http=is_http, is_lab=is_lab)["score"]
+    eff_is_http = False if target_finding_id == "CR-001" else is_http
+    new_score = calculate_posture_score(remaining, is_http=eff_is_http, is_lab=is_lab)["score"]
     return max(0, new_score - current_score)
 
 
@@ -168,8 +169,15 @@ def calibrate_finding(
         ev = "Header not present in HTTP response headers"
     enriched["evidence"] = str(ev)
 
-    if not enriched.get("affected_component"):
-        enriched["affected_component"] = raw_finding.get("affected_component") or "HTTP Response Headers"
+    comp = (
+        raw_finding.get("affected_component")
+        or raw_finding.get("component")
+        or reg.get("affected_component")
+        or reg.get("component")
+        or "HTTP Response Header"
+    )
+    enriched["affected_component"] = comp
+    enriched["component"] = comp
     if not enriched.get("confidence"):
         enriched["confidence"] = raw_finding.get("confidence") or "High (Direct Evidence)"
 
@@ -212,29 +220,26 @@ def calibrate_finding(
     enriched["description"] = plain_why
     enriched["recommendation"] = plain_fix
 
-    # Remediation snippets (strictly ASCII quotes)
+    # Remediation snippets: strictly validated code snippets (nginx, apache, express)
+    # Never prose from database recommendation/remediation fields.
     reg_rem = reg.get("remediation")
-    if raw_finding.get("remediation") or raw_finding.get("recommendation") or raw_finding.get("fix"):
-        user_rem = str(raw_finding.get("remediation") or raw_finding.get("recommendation") or raw_finding.get("fix"))
-        enriched["remediation"] = user_rem
-        if isinstance(raw_finding.get("remediation_snippets"), dict):
-            enriched["remediation_snippets"] = raw_finding["remediation_snippets"]
-        else:
-            enriched["remediation_snippets"] = {"nginx": user_rem, "apache": user_rem, "express": user_rem}
-    elif isinstance(reg_rem, dict):
+    raw_rem = raw_finding.get("remediation") or raw_finding.get("remediation_snippets")
+    if isinstance(raw_finding.get("remediation_snippets"), dict) and raw_finding["remediation_snippets"]:
+        enriched["remediation_snippets"] = dict(raw_finding["remediation_snippets"])
+    elif isinstance(raw_rem, str) and any(kw in raw_rem for kw in ("add_header", "server", "Header", "<VirtualHost", "app.", "Rewrite", "return 301")):
+        enriched["remediation_snippets"] = {"nginx": raw_rem}
+    elif isinstance(reg_rem, dict) and reg_rem:
         enriched["remediation_snippets"] = dict(reg_rem)
-        enriched["remediation"] = reg_rem.get("nginx", "")
     elif isinstance(reg_rem, str) and reg_rem.strip():
-        enriched["remediation"] = reg_rem
-        enriched["remediation_snippets"] = {"nginx": reg_rem, "apache": reg_rem, "express": reg_rem}
+        enriched["remediation_snippets"] = {"nginx": reg_rem}
     else:
         nginx_default = f"# Enable protection for {enriched['name']}\n# See documentation for {enriched['cwe']}"
-        enriched["remediation"] = nginx_default
         enriched["remediation_snippets"] = {
             "nginx": nginx_default,
             "apache": f"# Apache configuration for {enriched['name']}",
             "express": f"// Express.js configuration for {enriched['name']}",
         }
+    enriched["remediation"] = enriched["remediation_snippets"].get("nginx", "")
 
     # Before You Apply, Verify The Fix, and Caveats
     enriched["pass_label"] = reg.get("pass_label", f"{enriched['name']} Enforced")
@@ -392,8 +397,23 @@ def build_report_model(
     if cookie_count is None:
         if any(f.get("finding_code") in ("CR-016", "CR-017", "CR-018") or f.get("id") in ("CR-016", "CR-017", "CR-018") for f in sorted_findings):
             cookie_count = 1
-        elif scan_record and scan_record.get("has_cookies") is False:
+        else:
             cookie_count = 0
+
+    has_check_events = bool(events and len(events) > 0)
+    has_stored_headers = bool(
+        scan_record.get("raw_headers")
+        or scan_record.get("headers")
+        or scan_record.get("response_headers")
+    )
+    is_evidence_stored = has_check_events or has_stored_headers
+    has_data_completeness_gap = not is_evidence_stored and len(failed_ids) > 0 and len(failed_ids) < 18
+    data_completeness_note = (
+        "Detailed telemetry and header evidence were not stored for this legacy scan. "
+        "Header-dependent checks cannot be verified as passed without stored evidence. "
+        "Please run a new scan to evaluate all 18 baseline checks."
+        if has_data_completeness_gap else ""
+    )
 
     # Classify checks into Passed, Not Evaluated, and N/A
     passed_checks: List[Dict[str, Any]] = []
@@ -414,6 +434,16 @@ def build_report_model(
         elif cid in failed_ids:
             # Evaluated and failed (handled in findings)
             pass
+        elif has_data_completeness_gap:
+            # Stored evidence was NOT recorded for this scan; rule: passed ONLY if stored evidence evaluated & satisfied
+            not_evaluated_checks.append({
+                "id": cid,
+                "name": chk["name"],
+                "category": chk["category"],
+                "status": "Not evaluated",
+                "reason": "Not evaluated: evidence not stored for this scan",
+                "pass_label": chk.get("pass_label", chk["name"]),
+            })
         else:
             # Check for absent precondition:
             # 1. CR-010 when there is no Referrer-Policy (CR-008 already reports it)
@@ -511,7 +541,9 @@ def build_report_model(
 
     if priority_findings:
         rem_findings = [f for f in sorted_findings if f not in priority_findings]
-        proj_posture = calculate_posture_score(rem_findings, is_http=not is_https, is_lab=is_lab)
+        remediated_codes = {f.get("finding_code") or f.get("id") for f in priority_findings}
+        rem_is_http = False if "CR-001" in remediated_codes else (not is_https)
+        proj_posture = calculate_posture_score(rem_findings, is_http=rem_is_http, is_lab=is_lab)
         proj_score = proj_posture["score"]
         proj_grade = proj_posture["grade"]
         pts_gain = proj_score - score
@@ -642,6 +674,8 @@ def build_report_model(
         "what_you_did_well": what_you_did_well,
         # Notice
         "error_page_notice": error_page_notice,
+        "has_data_completeness_gap": has_data_completeness_gap,
+        "data_completeness_note": data_completeness_note,
         # Appendix & Fingerprint
         "observed_headers": observed_headers,
         "fingerprint": fingerprint,

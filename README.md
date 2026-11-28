@@ -402,6 +402,75 @@ without relying on unpredictable external websites.
 
 ---
 
+## Practice Target Server & Guided Hardening Challenge
+
+CyberRecon provides an interactive, safe local practice target (`scripts/practice_target.py`) to learn security header hardening hands-on without scanning live external systems.
+
+### Safety Guarantee
+- Serves **ONE static HTML practice page**; contains **NO vulnerable code** or server-side exploits.
+- **Loopback only**: Binds strictly to `127.0.0.1` / `::1` and refuses non-loopback binds.
+- **Safe HTTP semantics**: Returns `404 Not Found` on unknown paths, and refuses `POST`, `PUT`, `DELETE`, and `PATCH` requests with `405 Method Not Allowed`.
+
+### Quick Start (PowerShell)
+
+Start the practice server on the default port `8765`:
+
+```powershell
+python scripts/practice_target.py --port 8765
+```
+
+If the requested port is already occupied by another process, `practice_target.py` prints a descriptive error with the holding process PID (e.g., `Port 8765 is busy (held by PID 1234)`).
+
+Reset the practice target to baseline unhardened state (Step 0) at any time:
+
+```powershell
+python scripts/practice_target.py --reset
+```
+
+### Control File Schema (`practice_control.json`)
+
+The target server reads its hardening state dynamically from `practice_control.json` on each request without requiring a server restart:
+
+```json
+{
+  "step": 0,
+  "csp": false,
+  "x_frame_options": false,
+  "nosniff": false,
+  "referrer_policy": false,
+  "permissions_policy": false,
+  "suppress_server": false
+}
+```
+
+You can update the step via PowerShell:
+
+```powershell
+# Advance to Step 1
+Set-Content -Path practice_control.json -Value '{"step": 1}'
+
+# Advance to Step 2 (Reaches Grade A!)
+Set-Content -Path practice_control.json -Value '{"step": 2}'
+```
+
+### Hardening Challenge Progression (Fix-First Ordering)
+
+The challenge guides the user through defensive security headers ordered by risk and score impact:
+
+| Step | Rule | Header / Directive Added | Projected Score Gain | Projected Score & Grade | State |
+|:---:|:---|:---|:---:|:---:|:---:|
+| **Baseline** | — | Initial unhardened state | — | 81 / 100 (Grade B) | Unhardened |
+| **Step 1** | `CR-003` | `Content-Security-Policy-Report-Only` | +6 pts | 87 / 100 (Grade B) | In Progress |
+| **Step 2** | `CR-004` | `X-Frame-Options: DENY` | +8 pts | **95 / 100 (Grade A)** | **Grade A Reached!** |
+| **Step 3** | `CR-005` | `X-Content-Type-Options: nosniff` | +2 pts | 97 / 100 (Grade A) | Polish |
+| **Step 4** | `CR-008` | `Referrer-Policy: strict-origin-when-cross-origin` | +3 pts | 100 / 100 (Grade A) | Polish |
+| **Step 5** | `CR-009` / `CR-006` | `Permissions-Policy` + `Server` banner suppression | +0 pts | 100 / 100 (Grade A) | Fully Hardened |
+
+Upon completing Step 2, the UI displays the milestone badge `GRADE A ACHIEVED (95/100)` and completion message:
+> *"You reached grade A! Remaining steps are optional polish toward 100."*
+
+---
+
 ## Technology Stack
 
 | Layer | Technology |

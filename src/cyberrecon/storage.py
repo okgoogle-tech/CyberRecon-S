@@ -872,8 +872,9 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
             where_scans += " AND scans.created_at >= datetime('now', '-30 days')"
 
         if target_filter and target_filter != "all":
-            where_scans += " AND scans.target = ?"
-            params.append(target_filter)
+            clean_tgt = target_filter.lower().replace("http://", "").replace("https://", "").strip("/")
+            where_scans += " AND (scans.target = ? OR scans.domain = ? OR scans.target LIKE ?)"
+            params.extend([target_filter, clean_tgt, f"%{clean_tgt}%"])
 
         # 3. Overview metrics
         overview = connection.execute(
@@ -1362,7 +1363,7 @@ def get_dashboard_analytics(user_id, date_range="all", target_filter="all", seve
             t_is_http = t_url.startswith("http://")
             hypo_is_http = t_is_http and any((f_o.get("finding_code") or f_o.get("id")) == "CR-001" for f_o in hypo_findings)
             proj_score = calculate_posture_score(hypo_findings, is_http=hypo_is_http)["score"]
-            gain = max(1, proj_score - cur_score)
+            gain = max(0, proj_score - cur_score)
             clean_dom = t_url.replace("https://", "").replace("http://", "").rstrip("/")
             name_val = f.get("name") or fid
             action_title = f"{remediation_titles.get(fid, 'Remediate ' + name_val)} on {clean_dom}"
@@ -1535,7 +1536,7 @@ def create_pending_scan(scan_id, target, user_id, lab_mode=0):
                 user_id,
                 scan_id,
                 target,
-                datetime.now(timezone.utc).strftime("%d %b %Y, %I:%M:%S %p UTC"),
+                datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 1 if lab_mode else 0,
             )
         )

@@ -1,3 +1,5 @@
+
+
 import hmac
 import os
 import re
@@ -38,6 +40,12 @@ from cyberrecon.scanner.export import (
 from cyberrecon.scanner.report_model import (
     build_report_model,
     format_scan_timestamp,
+)
+from cyberrecon.scanner.fixit_kit import (
+    generate_fixit_kit,
+    normalize_stack_name,
+    STACK_METADATA,
+    STACK_ALIASES,
 )
 from cyberrecon.scanner.scoring import (
     CHECK_REGISTRY,
@@ -160,7 +168,6 @@ def login_required(view_function):
 
     @wraps(view_function)
     def wrapped_view(*args, **kwargs):
-
         if session.get("user_id") is None:
             if request.path.startswith("/api/"):
                 return jsonify({"error": "Unauthorized. Please authenticate.", "status": 401}), 401
@@ -373,6 +380,10 @@ def create_app(test_config=None):
                 "X-CSRF-Token"
             )
         )
+        if not submitted_token and request.is_json:
+            json_body = request.get_json(silent=True)
+            if isinstance(json_body, dict):
+                submitted_token = json_body.get("csrf_token")
 
         if not validate_csrf_token(
             submitted_token
@@ -485,7 +496,6 @@ def create_app(test_config=None):
 
     @app.errorhandler(500)
     def internal_error(error):
-
         return (
             "CyberRecon encountered an "
             "internal application error.",
@@ -496,6 +506,20 @@ def create_app(test_config=None):
     # =====================================================
     # TEMPLATE CONTEXT & FILTERS
     # =====================================================
+
+    @app.template_filter("host_only")
+    def host_only_filter(val):
+        if not val or val == "all":
+            return str(val)
+        s = str(val).strip()
+        if s.startswith("https://"):
+            s = s[8:]
+        elif s.startswith("http://"):
+            s = s[7:]
+        s = s.rstrip("/")
+        if "/" in s:
+            s = s.split("/")[0]
+        return s
 
     @app.template_filter("thousands")
     def thousands_filter(val):
@@ -690,6 +714,7 @@ def create_app(test_config=None):
 
         user_id = session.get("user_id")
         target = request.args.get("target", "").strip()
+        action = request.args.get("action", "").strip()
 
         recent_targets = []
         if user_id:
@@ -703,11 +728,21 @@ def create_app(test_config=None):
                         recent_targets.append(t)
                         if len(recent_targets) >= 4:
                             break
+                if action == "reassess_latest" and not target and recent_targets:
+                    target = recent_targets[0]
             except Exception:
                 pass
 
         from cyberrecon.scanner.target import get_lab_mode_config
+        from cyberrecon.scanner.practice_lab import get_practice_lab_challenge
         lab_cfg = get_lab_mode_config()
+        lab_challenge = None
+        if lab_cfg["enabled"] and user_id:
+            try:
+                lab_challenge = get_practice_lab_challenge(user_id)
+            except Exception:
+                lab_challenge = None
+
         return render_template(
             "new_assessment.html",
             target=target,
@@ -717,6 +752,7 @@ def create_app(test_config=None):
             lab_mode=lab_cfg["enabled"],
             lab_allowlist=lab_cfg["allowlist"],
             lab_allowlist_summary=", ".join(lab_cfg["allowlist"]) if lab_cfg["allowlist"] else "loopback (127.0.0.1, localhost, ::1)",
+            lab_challenge=lab_challenge,
         )
 
 
@@ -1250,7 +1286,6 @@ def create_app(test_config=None):
     @app.route("/dashboard")
     @login_required
     def dashboard():
-
         date_range = request.args.get("range", "all").strip().lower()
         if date_range not in ("24h", "7d", "30d", "all"):
             date_range = "all"
@@ -1466,6 +1501,13 @@ def create_app(test_config=None):
         na_checks = model["na_checks"]
         previous_scan = model.get("previous_comparison")
 
+        fixit_kit = generate_fixit_kit(
+            target=scan_record.get("target", ""),
+            findings=sorted_findings,
+            stack="nginx",
+            https_enabled=scan_record.get("https_enabled"),
+        )
+
         return render_template(
             "scan_detail.html",
             model=model,
@@ -1481,6 +1523,7 @@ def create_app(test_config=None):
             na_checks=na_checks,
             previous_scan=previous_scan,
             score_version=model["score_version"],
+            fixit_kit=fixit_kit,
         )
 
 
@@ -1541,6 +1584,45 @@ def create_app(test_config=None):
         res.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
         res.headers["Content-Type"] = "application/json"
         return res
+
+    @app.route("/assessments/latest/export.pdf")
+    @login_required
+    def export_latest_assessment_pdf():
+        """Download latest assessment report as native PDF."""
+        user_id = session["user_id"]
+        scans = get_scan_history(user_id=user_id, limit=1)
+        if not scans:
+            return redirect(url_for("new_assessment"))
+        return redirect(url_for("export_assessment_pdf", scan_id=scans[0]["scan_id"]))
+
+    @app.route("/api/palette/recent")
+    def palette_recent_items():
+        """Tenant-scoped recent scans and targets for command palette."""
+        user_id = session.get("user_id")
+        if not user_id:
+            return jsonify({"scans": [], "targets": []})
+        scans = get_scan_history(user_id=user_id, limit=5)
+        targets_summary = get_user_targets_summary(user_id)
+        scan_items = []
+        for s in scans:
+            scan_items.append({
+                "id": s["scan_id"],
+                "target": s["target"],
+                "score": s.get("score"),
+                "grade": s.get("grade"),
+                "url": url_for("scan_detail", scan_id=s["scan_id"]),
+            })
+        target_items = []
+        raw_targets = targets_summary if isinstance(targets_summary, list) else (targets_summary.get("targets", []) if isinstance(targets_summary, dict) else [])
+        for t in raw_targets[:5]:
+            domain = t.get("domain") or t.get("url") or ""
+            target_items.append({
+                "domain": domain,
+                "scans_count": len(t.get("scans", [])) if "scans" in t else t.get("scans_count", 0),
+                "last_score": t.get("latest_score", t.get("last_score")),
+                "url": url_for("new_assessment", target=domain),
+            })
+        return jsonify({"scans": scan_items, "targets": target_items})
 
     @app.route("/assessments/<scan_id>/export.pdf")
     @login_required
@@ -1607,6 +1689,12 @@ def create_app(test_config=None):
             return render_template("404.html", resource="Report"), 404
 
         model = build_report_model(scan_id, user_id=user_id)
+        fixit_kit = generate_fixit_kit(
+            target=model["target"],
+            findings=model["findings"],
+            stack="nginx",
+            https_enabled=model.get("https_enabled"),
+        )
         rendered_report = render_template(
             "report.html",
             model=model,
@@ -1621,6 +1709,7 @@ def create_app(test_config=None):
             previous_comparison=model["previous_comparison"],
             fingerprint=model["fingerprint"],
             verdict_summary=model["verdict_summary"],
+            fixit_kit=fixit_kit,
         )
 
         response = make_response(rendered_report)
@@ -1632,6 +1721,151 @@ def create_app(test_config=None):
         )
         response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
         response.headers["Content-Type"] = "text/html; charset=utf-8"
+        return response
+
+
+    # =====================================================
+    # FIX-IT KIT (CONFIG GENERATOR)
+    # =====================================================
+
+    ALLOWED_FIXIT_STACKS = {"nginx", "apache", "express", "nextjs", "vercel", "netlify", "cloudflare"}
+    ALLOWED_BOOLEAN_VALUES = {True, False, 1, 0, "1", "0", "true", "false", "yes", "no", "on", "off", None}
+
+    def _sanitize_fixit_download_filename(fname: str) -> str:
+        clean = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', fname or 'config.txt')
+        clean = clean.replace('..', '')
+        if clean == '.htaccess':
+            return '.htaccess'
+        if not clean or clean.startswith('.'):
+            clean = 'security-headers.txt'
+        return clean
+
+    @app.route("/assessments/latest/fixes")
+    @login_required
+    def latest_fixit_kit_action():
+        """Open Fix-it Kit modal for latest assessment report."""
+        user_id = session["user_id"]
+        scans = get_scan_history(user_id=user_id, limit=1)
+        if not scans:
+            return redirect(url_for("new_assessment"))
+        return redirect(url_for("view_assessment", scan_id=scans[0]["scan_id"]) + "?open_fixes=1")
+
+    @app.route("/api/assessments/<scan_id>/fixit-kit", methods=["GET", "POST"])
+    @login_required
+    def fixit_kit_api(scan_id):
+        """Owner-only parameterized API endpoint for Fix-it Kit hardened config generation."""
+        user_id = session["user_id"]
+        stored = get_scan_by_id(scan_id, user_id)
+        if not stored:
+            return jsonify({"error": "Assessment not found"}), 404
+
+        scan_info = stored["scan"]
+        findings = stored["findings"]
+
+        if request.is_json and request.method == "POST":
+            data = request.get_json(silent=True) or {}
+        else:
+            data = request.args
+
+        # Validate stack against allowlist
+        raw_stack = data.get("stack", "nginx")
+        canon_stack = normalize_stack_name(raw_stack)
+        if not canon_stack or (canon_stack not in ALLOWED_FIXIT_STACKS and str(raw_stack).strip().lower() not in ALLOWED_FIXIT_STACKS):
+            return jsonify({"error": f"Invalid stack '{raw_stack}'. Allowed stacks: {sorted(ALLOWED_FIXIT_STACKS)}"}), 400
+
+        # Validate toggles against boolean allowlist
+        toggle_keys = ["include_all", "enforce_csp", "enable_hsts_preload", "enable_coop", "enable_corp", "enable_coep"]
+        for t_key in toggle_keys:
+            if t_key in data:
+                val = data.get(t_key)
+                if val not in ALLOWED_BOOLEAN_VALUES and str(val).lower() not in ("true", "false", "1", "0", "yes", "no", "on", "off"):
+                    return jsonify({"error": f"Invalid boolean value for toggle '{t_key}'"}), 400
+
+        def _get_bool(key: str, default: bool = False) -> bool:
+            val = data.get(key)
+            if val is None:
+                return default
+            if isinstance(val, bool):
+                return val
+            return str(val).lower() in ("1", "true", "yes", "on")
+
+        include_all = _get_bool("include_all", False)
+        enforce_csp = _get_bool("enforce_csp", False)
+        enable_hsts_preload = _get_bool("enable_hsts_preload", False)
+        enable_coop = _get_bool("enable_coop", False)
+        enable_corp = _get_bool("enable_corp", False)
+        enable_coep = _get_bool("enable_coep", False)
+
+        kit = generate_fixit_kit(
+            target=scan_info.get("target", ""),
+            findings=findings,
+            stack=canon_stack,
+            include_all=include_all,
+            enforce_csp=enforce_csp,
+            enable_hsts_preload=enable_hsts_preload,
+            enable_coop=enable_coop,
+            enable_corp=enable_corp,
+            enable_coep=enable_coep,
+            https_enabled=scan_info.get("https_enabled"),
+        )
+        return jsonify(kit)
+
+    @app.route("/assessments/<scan_id>/fixit-kit/download", methods=["GET"])
+    @login_required
+    def fixit_kit_download(scan_id):
+        """Direct file download of generated hardened configuration."""
+        user_id = session["user_id"]
+        stored = get_scan_by_id(scan_id, user_id)
+        if not stored:
+            return render_template("404.html", resource="Assessment"), 404
+
+        scan_info = stored["scan"]
+        findings = stored["findings"]
+
+        # Validate stack against allowlist
+        raw_stack = request.args.get("stack", "nginx")
+        canon_stack = normalize_stack_name(raw_stack)
+        if not canon_stack or (canon_stack not in ALLOWED_FIXIT_STACKS and str(raw_stack).strip().lower() not in ALLOWED_FIXIT_STACKS):
+            return jsonify({"error": f"Invalid stack '{raw_stack}'. Allowed stacks: {sorted(ALLOWED_FIXIT_STACKS)}"}), 400
+
+        # Validate toggles against boolean allowlist
+        toggle_keys = ["include_all", "enforce_csp", "enable_hsts_preload", "enable_coop", "enable_corp", "enable_coep"]
+        for t_key in toggle_keys:
+            if t_key in request.args:
+                val = request.args.get(t_key)
+                if val not in ALLOWED_BOOLEAN_VALUES and str(val).lower() not in ("true", "false", "1", "0", "yes", "no", "on", "off"):
+                    return jsonify({"error": f"Invalid boolean value for toggle '{t_key}'"}), 400
+
+        def _get_bool(key: str, default: bool = False) -> bool:
+            val = request.args.get(key)
+            if val is None:
+                return default
+            return str(val).lower() in ("1", "true", "yes", "on")
+
+        include_all = _get_bool("include_all", False)
+        enforce_csp = _get_bool("enforce_csp", False)
+        enable_hsts_preload = _get_bool("enable_hsts_preload", False)
+        enable_coop = _get_bool("enable_coop", False)
+        enable_corp = _get_bool("enable_corp", False)
+        enable_coep = _get_bool("enable_coep", False)
+
+        kit = generate_fixit_kit(
+            target=scan_info.get("target", ""),
+            findings=findings,
+            stack=canon_stack,
+            include_all=include_all,
+            enforce_csp=enforce_csp,
+            enable_hsts_preload=enable_hsts_preload,
+            enable_coop=enable_coop,
+            enable_corp=enable_corp,
+            enable_coep=enable_coep,
+            https_enabled=scan_info.get("https_enabled"),
+        )
+        download_name = _sanitize_fixit_download_filename(kit.get("download_filename") or kit["filename"])
+        response = make_response(kit["content"])
+        response.headers["Content-Disposition"] = f'attachment; filename="{download_name}"'
+        response.headers["Content-Type"] = "text/plain; charset=utf-8"
+        response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
 
@@ -1855,6 +2089,8 @@ def create_app(test_config=None):
 
     @app.errorhandler(500)
     def internal_server_error(error):
+        import traceback
+        traceback.print_exc()
         return render_template("500.html"), 500
 
 

@@ -182,20 +182,21 @@ header.navbar {
     background: #e2e8f0;
 }
 
-/* Search / Command Palette Trigger (36px Height) */
+/* Search / Command Palette Trigger (40px Icon Button) */
 .cmd-palette-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    height: 36px;
-    padding: 0 12px;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
     background: var(--surface-ink-900, #0c121e);
     border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
     border-radius: var(--radius-sm, 6px);
     color: var(--text-muted);
     font-size: 13px;
     cursor: pointer;
-    white-space: nowrap;
     box-sizing: border-box;
     transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
@@ -706,15 +707,25 @@ header.navbar {
 }
 
 .cmd-item:hover,
-.cmd-item:focus {
+.cmd-item:focus,
+.cmd-item.selected {
     background: var(--surface-ink-850, rgba(255, 255, 255, 0.08));
     color: var(--color-mint, #10b981);
 }
 
 [data-theme="light"] .cmd-item:hover,
-[data-theme="light"] .cmd-item:focus {
+[data-theme="light"] .cmd-item:focus,
+[data-theme="light"] .cmd-item.selected {
     background: #f1f5f9;
     color: #059669;
+}
+
+.cmd-empty-state {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--text-dim, #64748b);
+    font-size: 13.5px;
+    display: none;
 }
 
 .cmd-item-left {

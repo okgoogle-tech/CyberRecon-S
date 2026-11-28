@@ -724,6 +724,12 @@ def build_failure_result(
 
         "error_message":
             error_message,
+
+        "status":
+            error_type,
+
+        "error":
+            error_message,
     }
 
 
